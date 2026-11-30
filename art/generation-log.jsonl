@@ -2,3 +2,13 @@
 {"at": "2026-11-30T03:21:52+00:00", "model": "gemini-nano-banana-2.1", "out": "eve-sheet-2.png", "prompt": "eve-sheet.txt", "refs": [], "est_usd": 0.04}
 {"at": "2026-11-30T03:28:46+00:00", "model": "gemini-nano-banana-2.1", "out": "eve-sheet-v2.png", "prompt": "eve-sheet.txt", "refs": ["style-ref-v0.png"], "est_usd": 0.04}
 {"at": "2026-11-30T03:56:36+00:00", "model": "gemini-nano-banana-2.1", "out": "eve-sheet-v3.png", "prompt": "eve-sheet-edit-glasses.txt", "refs": ["eve-sheet.png"], "est_usd": 0.04}
+{"at": "2026-11-30T03:59:34+00:00", "model": "gemini-nano-banana-2.1", "out": "title-1.png", "prompt": "title-backyard.txt", "refs": ["eve-sheet.png"], "est_usd": 0.04}
+{"at": "2026-11-30T04:00:21+00:00", "model": "gemini-nano-banana-2.1", "out": "wall-door-1.png", "prompt": "wall-door.txt", "refs": ["eve-sheet.png", "ref-title-small.png"], "est_usd": 0.04}
+{"at": "2026-11-30T04:00:53+00:00", "model": "gemini-nano-banana-2.1", "out": "wall-desk-1.png", "prompt": "wall-desk.txt", "refs": ["eve-sheet.png", "ref-room-small.png"], "est_usd": 0.04}
+{"at": "2026-11-30T04:01:17+00:00", "model": "gemini-nano-banana-2.1", "out": "wall-window-1.png", "prompt": "wall-window.txt", "refs": ["eve-sheet.png", "ref-room-small.png"], "est_usd": 0.04}
+{"at": "2026-11-30T04:01:48+00:00", "model": "gemini-nano-banana-2.1", "out": "wall-lounge-1.png", "prompt": "wall-lounge.txt", "refs": ["eve-sheet.png", "ref-room-small.png"], "est_usd": 0.04}
+{"at": "2026-11-30T04:04:57+00:00", "model": "gemini-nano-banana-2.1", "out": "title-night.png", "prompt": "title-night.txt", "refs": ["title.webp"], "est_usd": 0.04}
+{"at": "2026-11-30T04:05:18+00:00", "model": "gemini-nano-banana-2.1", "out": "wall-window-day.png", "prompt": "wall-window-day.txt", "refs": ["wall-window.webp"], "est_usd": 0.04}
+{"at": "2026-11-30T04:05:36+00:00", "model": "gemini-nano-banana-2.1", "out": "wall-door-day.png", "prompt": "wall-door-day.txt", "refs": ["wall-door.webp"], "est_usd": 0.04}
+{"at": "2026-11-30T04:05:53+00:00", "model": "gemini-nano-banana-2.1", "out": "wall-desk-day.png", "prompt": "wall-desk-day.txt", "refs": ["wall-desk.webp"], "est_usd": 0.04}
+{"at": "2026-11-30T04:06:12+00:00", "model": "gemini-nano-banana-2.1", "out": "wall-lounge-day.png", "prompt": "wall-lounge-day.txt", "refs": ["wall-lounge.webp"], "est_usd": 0.04}

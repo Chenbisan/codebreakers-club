@@ -1,5 +1,7 @@
 import type { CaseView, Clue, ClientMsg, LogEntry, PuzzleView, RoomState, ToolId } from "../../shared/protocol.ts";
-import { SCENES, SPOTS, VIEWBOX, type SceneDef } from "../scenes.ts";
+import { followDaylight } from "../daylight.ts";
+import { SCENE_ART } from "../sceneArt.ts";
+import { H, SCENES, SPOTS, VIEWBOX, W, type SceneDef } from "../scenes.ts";
 import { versionTag } from "./changelog.ts";
 import { renderClue, playMorse } from "./clues.ts";
 import { formatDuration, h, storage, svg } from "./dom.ts";
@@ -56,6 +58,9 @@ export class Game {
   private timerEl = h("span", { class: "timer" });
   private timerInterval: ReturnType<typeof setInterval>;
   private dashButtons: Record<string, HTMLButtonElement> = {};
+  /** 0 = day … 1 = night, from the local clock (daylight.ts). */
+  private night = 0;
+  private stopDaylight: () => void;
 
   constructor(
     private readonly send: (m: ClientMsg) => void,
@@ -93,11 +98,16 @@ export class Game {
     this.el = h("div", { class: "game" }, this.topbar, this.stageEl, this.dash, this.overlay, this.toasts);
     document.addEventListener("keydown", this.onKey);
     this.timerInterval = setInterval(() => this.tickTimer(), 1000);
+    this.stopDaylight = followDaylight((n) => {
+      this.night = n;
+      this.sceneHost.querySelector("svg")?.style.setProperty("--night", String(n));
+    });
   }
 
   destroy() {
     document.removeEventListener("keydown", this.onKey);
     clearInterval(this.timerInterval);
+    this.stopDaylight();
     this.sceneCleanups.forEach((f) => f());
     this.panelCleanups.forEach((f) => f());
   }
@@ -162,8 +172,22 @@ export class Game {
     this.sceneCleanups.forEach((f) => f());
     this.sceneCleanups = [];
     const scene = this.scene;
-    // Clip to the viewBox: with "meet" scaling, art outside 1000x600 would otherwise show in the letterbox.
-    const markup = `<defs><clipPath id="scene-clip"><rect width="1000" height="600"/></clipPath></defs><g clip-path="url(#scene-clip)">${scene.svg}</g>`;
+    // Painting, then decorative overlays (no clicks), then hotspots traced over the painted objects.
+    // Everything is clipped to the art so "meet" letterboxing never shows stray overlay bits.
+    const spots = scene.spots
+      .map((sp) => `<g data-spot="${sp.id}" class="spot"><path class="hit" d="${sp.shape}"/></g>`)
+      .join("");
+    const markup = `<defs><clipPath id="scene-clip"><rect width="${W}" height="${H}"/></clipPath></defs>
+      <g clip-path="url(#scene-clip)">
+        <image href="${SCENE_ART[scene.id].day}" width="${W}" height="${H}" preserveAspectRatio="none"/>
+        <image class="night-layer" href="${SCENE_ART[scene.id].night}" width="${W}" height="${H}" preserveAspectRatio="none"/>
+        <g pointer-events="none">
+          <g class="day-layer">${scene.overlays?.day ?? ""}</g>
+          <g class="night-layer">${scene.overlays?.night ?? ""}</g>
+          ${scene.overlays?.always ?? ""}
+        </g>
+        ${spots}
+      </g>`;
     const art = svg(markup, {
       viewBox: VIEWBOX,
       class: `scene${dir ? (dir > 0 ? " enter-right" : " enter-left") : ""}`,
@@ -177,12 +201,15 @@ export class Game {
       g.setAttribute("tabindex", "0");
       g.setAttribute("role", "button");
       g.setAttribute("aria-label", def.label);
-      const open = () => this.openPanel({ kind: "spot", arg: def.id });
+      const open = (e: Event) => {
+        e.stopPropagation();
+        this.openPanel({ kind: "spot", arg: def.id });
+      };
       g.addEventListener("click", open);
       g.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          open();
+          open(e);
         }
       });
       g.addEventListener("pointerenter", () => this.showTip(def.label));
@@ -192,18 +219,10 @@ export class Game {
       g.addEventListener("blur", () => this.hideTip());
     }
 
-    // Decorations that just do something silly when clicked.
-    for (const g of art.querySelectorAll<SVGGElement>("[data-fun]")) {
-      g.addEventListener("click", () => {
-        const cls = `fun-${g.dataset.fun}`;
-        if (g.dataset.fun === "lamp") return void g.classList.toggle("lamp-off");
-        g.classList.remove(cls);
-        void g.getBoundingClientRect(); // restart the animation
-        g.classList.add(cls);
-      });
-      g.addEventListener("animationend", () => g.classList.remove(`fun-${g.dataset.fun}`));
-    }
+    // Clicking anywhere else in the room makes a little burst of magic sparkles.
+    art.addEventListener("click", (e) => this.sparkle(art, e));
 
+    art.style.setProperty("--night", String(this.night));
     this.sceneHost.replaceChildren(art);
     // Portrait phones pan across the wall; start centered.
     this.sceneHost.scrollLeft = (this.sceneHost.scrollWidth - this.sceneHost.clientWidth) / 2;
@@ -220,6 +239,25 @@ export class Game {
     this.navRight.setAttribute("aria-label", `Turn right to ${next.title}`);
     this.hideTip();
     this.refreshSpots();
+  }
+
+  private sparkle(art: SVGSVGElement, e: MouseEvent) {
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(art.getScreenCTM()?.inverse());
+    const colors = ["#ff5c8a", "#f5b731", "#86d673", "#ffffff", "#ff9cb7"];
+    const burst = svg(
+      Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * Math.PI * 2;
+        const r = 5 + (i % 3) * 2;
+        return `<path class="spark" style="--dx:${Math.cos(a) * 46}px;--dy:${Math.sin(a) * 46}px" fill="${colors[i % colors.length]}"
+          d="M0 ${-r} L${r * 0.3} ${-r * 0.3} L${r} 0 L${r * 0.3} ${r * 0.3} L0 ${r} L${-r * 0.3} ${r * 0.3} L${-r} 0 L${-r * 0.3} ${-r * 0.3} Z"/>`;
+      }).join(""),
+    ).firstElementChild?.parentNode as SVGSVGElement;
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("transform", `translate(${pt.x} ${pt.y})`);
+    g.setAttribute("pointer-events", "none");
+    g.append(...burst.childNodes);
+    art.append(g);
+    setTimeout(() => g.remove(), 800);
   }
 
   /** Update hotspot decorations (new-clue sparkle, mail, lamps) without redrawing the scene. */

@@ -30,7 +30,7 @@ Details on each character: [docs/characters.md](docs/characters.md).
 
 ## Design pillars
 
-1. **Point-and-click exploration, 90s style.** Four walls of the clubhouse, turned with big edge arrows; a chunky dashboard (Map, Mail, Case File, Backpack, Radio). Clues live on objects in the room, and decorations do something fun when clicked (easter eggs). Ambient motion everywhere: string lights, drifting clouds, birds, fireflies.
+1. **Point-and-click exploration, 90s style.** Four walls of the clubhouse, turned with big edge arrows; a chunky dashboard (Map, Mail, Case File, Backpack, Radio). Clues live on objects in the room, and clicking around rewards you (magic sparkles). Ambient life everywhere: birds by day; stars, fireflies and shooting stars by night.
 2. **Co-op means talking.** Each case splits its clues across 1–6 roles (asymmetric information), dealt to players round-robin. You only see your own role's clues, so the team has to communicate. Solo players hold every role.
 3. **Puzzles teach real codebreaking.** Caesar shifts, Vigenère, Morse, book ciphers, acrostics and more, with in-game tools (cipher wheel, Vigenère table, Morse card) and progressive hints from Eve.
 4. **Theme: watermelon × magical girl.** Pink and green, cute and cozy, sparkles used sparingly.
@@ -47,7 +47,8 @@ Details on each character: [docs/characters.md](docs/characters.md).
 | **Answers live in the client bundle** | Accepted trade-off of having no server: a determined player could read clues or answers in devtools. Fine for friends; revisit (e.g. a Supabase Edge Function) only if it ever needs to be cheat-proof. |
 | **Seats survive refresh via sessionStorage** | Per tab, survives reloads. The host's whole room is snapshotted there too. |
 | **Solo never touches the network** | Solo runs entirely in the browser; the Supabase client is only loaded for co-op. |
-| **Art: code-drawn SVG now, painted art next** | The current cel-shaded SVG scenes are a stand-in. The target is painted backgrounds and character art generated with Gemini image models (see Art direction). Hotspot ids stay stable so content doesn't change when art does. |
+| **Painted art with traced hotspots** | Backgrounds and characters are painted with Gemini image models (see Art direction). Clickable objects are invisible shapes traced over the painting in `src/client/scenes.ts`, so art can be redone without changing case content (spot ids stay stable). |
+| **Day and night follow the player's clock** | Each scene has a day and a night painting, made as edits of the same image so outlines line up; they cross-fade at dawn (5–7) and dusk (18–20). `?time=day\|dusk\|night` previews a look. |
 | **Text is never baked into images** | Signs, labels and UI text are drawn by the game so they stay crisp, editable and translatable. |
 | **Issues are the to-do list** | One place to track work; no duplicate markdown lists. |
 
@@ -75,19 +76,19 @@ Details on each character: [docs/characters.md](docs/characters.md).
 - **Look:** hand-painted 2D in the style of 1990s point-and-click learning games, blended with magical-girl anime: soft airbrushed shading, clean dark-brown outlines, chunky rounded shapes, warm storybook lighting, sparkles used sparingly.
 - **Palette:** watermelon pink `#FF5C8A`, rind green `#3FA34D`, pale green `#E2F6D6`, cream `#FFF7EF`, sunny gold `#F5B731`, tiny black seed accents.
 - **Shared style block:** `art/prompts/style.txt`; include it in every image prompt. **Style reference:** `art/eve-sheet.png`; pass it with `--ref` for consistency.
-- **Generation:** `tools/gen_image.py` (Gemini, default model Nano Banana 2.1). Prefer **one information-dense image per call** (e.g. a whole character sheet) over several small ones.
+- **Generation:** `tools/gen_image.py` (Gemini, default model Nano Banana 2.1, `--size 2K` for backgrounds). Prefer **one information-dense image per call** (e.g. a whole character sheet) over several small ones. New walls use an existing wall as a `--ref` so the room stays consistent; day/night variants are **edits** of the same painting so hotspots still line up.
+- **Files:** full-size masters in `art/source/` (WebP q95), web versions in `src/client/assets/art/` (2048–2400px WebP q82), prompts in `art/prompts/`.
 - **Characters:** each club member gets one model sheet: everyday outfit and Codebreaker form (front, 3/4, back) plus dialogue expressions.
 
 ## Roadmap
 
 The live, prioritized list is in [Issues](https://github.com/Chenbisan/codebreakers-club/issues). Broadly:
 
-1. Fix the remaining co-op bugs (leavers keeping roles, resume hang, host-key trust, message ordering) and add networking tests.
+1. ~~Painted backgrounds~~ (done in 0.2.0a). Fix the remaining co-op bugs (leavers keeping roles, resume hang, host-key trust, message ordering) and add networking tests.
 2. Write the **first real case** (a letter in the mail basket).
 3. **Eve in the game:** dialogue portraits and speech bubbles for intros, hints and celebrations.
-4. **Painted backgrounds** for the title screen and four walls.
-5. **The other five club members:** design, character select for co-op, walking sprites.
-6. **Sound effects and music.**
+4. **The other five club members:** design, character select for co-op, walking sprites.
+5. **Sound effects and music.**
 
 ## Open questions
 

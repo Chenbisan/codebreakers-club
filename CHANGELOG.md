@@ -2,6 +2,13 @@
 
 Versions are MAJOR.MINOR.PATCH plus a stage letter: **a** = alpha, **b** = beta, no letter = full release.
 
+## 0.2.0a — 2026-11-30
+- **All-new painted art!** Eve's backyard and every wall of the clubhouse are now hand-painted scenes in the club's watermelon style: striped watermelon wallpaper, fairy lights, the wicker mail basket, the whiteboard, the window to Eve's house and the giant watermelon beanbag.
+- **Day and night:** the clubhouse follows your clock. Play in the daytime and the sun shines through the window; play at night and the fairy lights glow, the stars come out and fireflies drift over the yard. It fades between the two at dawn and dusk.
+- **Little bits of life:** birds fly over the backyard and past the window by day, and a shooting star streaks by at night.
+- **Easier to explore:** things you can look at light up with a gold outline when you point at them. Click anywhere else for a burst of magic sparkles.
+- Fixed: on phones, the title screen's menu no longer runs off the right edge.
+
 ## 0.1.2a — 2026-11-30
 - Fixed: in longer games, new radio messages and event pop-ups stopped showing up after about 100 events (joins, guesses, chats). The Radio now keeps the latest 100 messages and never stops updating.
 - Fixed: two players with the same name no longer hide each other's messages.

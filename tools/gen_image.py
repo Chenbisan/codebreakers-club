@@ -30,10 +30,13 @@ def spent() -> tuple[int, float]:
     return len(rows), sum(r["est_usd"] for r in rows)
 
 
-def generate(model: str, prompt: str, refs: list[pathlib.Path], aspect: str) -> bytes:
+def generate(model: str, prompt: str, refs: list[pathlib.Path], aspect: str, size: str | None) -> bytes:
     parts = [{"inline_data": {"mime_type": "image/png" if r.suffix == ".png" else "image/jpeg", "data": base64.b64encode(r.read_bytes()).decode()}} for r in refs]
     parts.append({"text": prompt})
-    body = {"contents": [{"parts": parts}], "generationConfig": {"responseModalities": ["IMAGE"], "imageConfig": {"aspectRatio": aspect}}}
+    image_config = {"aspectRatio": aspect}
+    if size:
+        image_config["imageSize"] = size
+    body = {"contents": [{"parts": parts}], "generationConfig": {"responseModalities": ["IMAGE"], "imageConfig": image_config}}
     headers = {"Content-Type": "application/json"}
     if os.environ.get("GEMINI_API_KEY"):
         headers["x-goog-api-key"] = os.environ["GEMINI_API_KEY"]
@@ -60,6 +63,7 @@ def main():
     ap.add_argument("--model", default="gemini-nano-banana-2.1")
     ap.add_argument("--aspect", default="3:2")
     ap.add_argument("--count", type=int, default=1)
+    ap.add_argument("--size", help='output resolution, e.g. "2K" (model support varies)')
     a = ap.parse_args()
 
     if a.spent:
@@ -73,7 +77,7 @@ def main():
     for i in range(a.count):
         out = a.out if a.count == 1 else a.out.with_name(f"{a.out.stem}-{i + 1}{a.out.suffix}")
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(generate(a.model, prompt, a.ref, a.aspect))
+        out.write_bytes(generate(a.model, prompt, a.ref, a.aspect, a.size))
         cost = EST_COST.get(a.model, 0.1)
         entry = {"at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "model": a.model, "out": out.name, "prompt": a.prompt_file.name, "refs": [r.name for r in a.ref], "est_usd": cost}
         with LOG.open("a") as f:
