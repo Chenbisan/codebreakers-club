@@ -1,0 +1,108 @@
+// Wire protocol between client and server. JSON over a single WebSocket.
+
+export type Mode = "solo" | "coop";
+
+export type ToolId = "caesar-wheel" | "vigenere-table" | "morse-card";
+
+/**
+ * A piece of information shown to a player. Answers never leave the server.
+ * `spot` is the hotspot (clickable object in a scene) where the clue is found;
+ * tools have no spot and go into the player's backpack instead.
+ */
+export type Clue =
+  | { kind: "text"; spot: string; title?: string; body: string }
+  | { kind: "cipher"; spot: string; title?: string; body: string } // monospace ciphertext
+  | { kind: "lines"; spot: string; title?: string; lines: string[]; numbered?: boolean }
+  | { kind: "morse-lamp"; spot: string; title?: string; code: string } // dots/dashes, " " letter gap, "/" word gap
+  | { kind: "tool"; tool: ToolId };
+
+export interface PuzzleView {
+  id: string;
+  title: string;
+  flavor: string;
+  answerFormat: string; // e.g. "One word" / "4 digits"
+  locked: boolean;
+  solved: boolean;
+  solvedBy?: string;
+  /** Every hotspot tied to this puzzle across all roles (so a player knows a teammate has something there). */
+  spots: string[];
+  /** Hotspot where the answer is entered (the "lock"). */
+  lockSpot: string;
+  /** Only the clues for the roles this player holds. */
+  clues: Clue[];
+  hintsRevealed: string[];
+  hintsRemaining: number;
+}
+
+/** A letter in the mail basket. Each one is a case the group can open together. */
+export interface MailItem {
+  id: string;
+  from: string; // e.g. "A. Turing Fan Club, Manchester"
+  subject: string;
+  status: "new" | "active" | "solved";
+}
+
+export interface CaseView {
+  id: string;
+  from: string;
+  subject: string;
+  letter: string;
+  outro: string;
+  /** Role names this player holds for the case (all of them in solo). */
+  yourRoles: string[];
+  /** playerId -> role names. */
+  roles: Record<string, string[]>;
+  puzzles: PuzzleView[];
+  startedAt: number;
+  finishedAt?: number;
+  hintsUsed: number;
+  wrongGuesses: number;
+}
+
+export interface PlayerView {
+  id: string;
+  name: string;
+  connected: boolean;
+  host: boolean;
+}
+
+export interface LogEntry {
+  at: number;
+  kind: "chat" | "system" | "solve" | "wrong" | "hint" | "mail";
+  who?: string;
+  text: string;
+}
+
+export interface RoomState {
+  code: string;
+  mode: Mode;
+  you: PlayerView;
+  players: PlayerView[];
+  mail: MailItem[];
+  activeCase?: CaseView;
+  log: LogEntry[];
+}
+
+export type ClientMsg =
+  | { t: "create"; name: string; mode: Mode }
+  | { t: "join"; name: string; code: string }
+  | { t: "resume"; code: string; token: string }
+  | { t: "open-case"; caseId: string }
+  | { t: "close-case" }
+  | { t: "submit"; puzzleId: string; answer: string }
+  | { t: "hint"; puzzleId: string }
+  | { t: "chat"; text: string }
+  | { t: "leave" };
+
+export type ServerMsg =
+  | { t: "joined"; code: string; token: string }
+  | { t: "state"; state: RoomState }
+  | { t: "result"; puzzleId: string; correct: boolean }
+  | { t: "error"; message: string; fatal?: boolean };
+
+export const LIMITS = {
+  name: 24,
+  chat: 300,
+  answer: 64,
+  playersPerRoom: 6,
+} as const;
