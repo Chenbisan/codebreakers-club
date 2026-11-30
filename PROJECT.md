@@ -31,7 +31,7 @@ It's a hobby project, not a commercial one: no ads, no accounts, no monetization
 - **South (front), The Pink Door:** the door is centered, with a window right beside it on each side; together they fill most of the wall. From inside, the left window looks at the big tree, and the right window at the mailbox, the path and Eve's house.
 - **West, The Window:** the big curtained window looks across the lawn at Eve's house (cream siding, red-brown roof, brick chimney). One dark upstairs window is where the Morse flashlight blinks.
 - **North (back), The Desk:** no window.
-- **East, The Lounge:** one small centered window looking at the big tree.
+- **East, The Lounge:** one big window (about 40% of the wall) looking at the big tree's trunk; roster to its left, snack shelves to its right.
 - In the backyard (title screen), the path leads to the front door, the mailbox stands to the west of the door, Eve's house is to the west, and the big tree to the east. Turning right from the door goes south → west → north → east.
 
 Details on each character: [docs/characters.md](docs/characters.md).

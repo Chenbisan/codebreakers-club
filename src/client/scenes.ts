@@ -135,21 +135,28 @@ const lounge: SceneDef = {
   title: "The Lounge",
   wall: "east",
   spots: [
-    { id: "roster", label: "Framed club roster", idle: "Every member's signature. One is just a drawing of a cat.", shape: rect(232, 170, 364, 296, 14) },
-    { id: "side-window", label: "Side window", idle: "The big tree is right outside. Its branches tap the glass when it's windy.", shape: rect(610, 182, 192, 256, 8) },
+    { id: "roster", label: "Framed club roster", idle: "Every member's signature. One is just a drawing of a cat.", shape: rect(252, 196, 234, 302, 14) },
+    { id: "side-window", label: "Side window", idle: "The big tree is right outside. Its branches tap the glass when it's windy.", shape: rect(524, 191, 352, 341, 8) },
     {
       id: "snacks",
       label: "Snack shelf",
       idle: "Chips, juice boxes, and an alarming number of sour candies.",
-      // The shelves, plus the ruler leaning at the end of them.
-      shape: `${rect(804, 162, 372, 312, 12)} ${rect(1144, 404, 66, 274, 10)}`,
+      // The shelves, plus the ruler leaning below them (see issue #18).
+      shape: `${rect(920, 186, 246, 248, 12)} ${rect(1144, 494, 56, 188, 10)}`,
     },
-    { id: "beanbag", label: "Watermelon beanbag", idle: "The comfiest seat in the clubhouse. There's a green lockbox tucked in front.", shape: "M480 760 L480 630 Q520 470 708 456 Q880 470 890 640 L890 735 Q700 790 480 760 Z" },
+    {
+      id: "beanbag",
+      label: "Watermelon beanbag",
+      idle: "The comfiest seat in the clubhouse. There's a green lockbox on the floor beside it.",
+      // The beanbag and the lockbox next to it.
+      shape: "M504 722 L504 604 L652 604 Q690 486 862 472 Q1024 486 1020 690 L1004 742 Q760 768 504 722 Z",
+    },
   ],
   overlays: {
-    night: inGlass("side-glass", [[626, 198, 160, 210]], twinkles([[646, 214, 3], [770, 222, 3.5]]) + fireflies([[650, 380], [700, 392], [756, 372]])),
+    night: inGlass("side-glass", [[560, 228, 280, 272]], twinkles([[600, 248, 3.5], [810, 262, 3]]) + fireflies([[640, 330], [700, 352], [610, 400]])),
   },
 };
+
 
 // In turning-right order from the door (south -> west -> north -> east).
 export const SCENES: SceneDef[] = [door, windowScene, desk, lounge];

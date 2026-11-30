@@ -2,6 +2,9 @@
 
 Versions are MAJOR.MINOR.PATCH plus a stage letter: **a** = alpha, **b** = beta, no letter = full release.
 
+## 0.2.2a — 2026-11-30
+- **A bigger window in the Lounge:** the clubhouse's side window is back to its full size outside, and inside the Lounge it's a big window looking right at the trunk of the big tree. The roster hangs to its left and the snack shelves to its right.
+
 ## 0.2.1a — 2026-11-30
 - **The clubhouse makes sense inside and out.** It's now a cozy square shed, and every window you see from the yard is there inside too:
   - The pink door has a window on each side. From inside you can see the big tree out of one and the mailbox, the path and Eve's house out of the other.
