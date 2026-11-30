@@ -2,6 +2,10 @@
 
 Versions are MAJOR.MINOR.PATCH plus a stage letter: **a** = alpha, **b** = beta, no letter = full release.
 
+## 0.1.2a — 2026-11-30
+- Fixed: in longer games, new radio messages and event pop-ups stopped showing up after about 100 events (joins, guesses, chats). The Radio now keeps the latest 100 messages and never stops updating.
+- Fixed: two players with the same name no longer hide each other's messages.
+
 ## 0.1.1a — 2026-11-30
 - **The backyard comes alive:** clouds drift across the sky, flowers sway, the tree rustles and a flock of birds flies by every so often.
 - **A night sky to watch:** through the clubhouse window the stars twinkle, fireflies drift over the yard, smoke curls from the chimney and a shooting star streaks past now and then.

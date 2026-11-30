@@ -2,7 +2,7 @@
 // none = release. Bump it with every published update and add a matching
 // "## <version> — <date>" entry at the top of CHANGELOG.md
 // (tests/version.test.ts fails the build if they disagree).
-export const APP_VERSION = "0.1.1a";
+export const APP_VERSION = "0.1.2a";
 
 export const CHANGELOG_URL = "https://github.com/Chenbisan/codebreakers-club/blob/main/CHANGELOG.md";
 

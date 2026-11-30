@@ -3,6 +3,7 @@ import { SCENES, SPOTS, VIEWBOX, type SceneDef } from "../scenes.ts";
 import { versionTag } from "./changelog.ts";
 import { renderClue, playMorse } from "./clues.ts";
 import { formatDuration, h, storage, svg } from "./dom.ts";
+import { entriesAfter, lastSeq } from "./log.ts";
 import { notepad, renderTool, TOOL_INFO } from "./tools.ts";
 
 type PanelKind = "spot" | "mail" | "case" | "backpack" | "radio" | "map" | "finished" | "players";
@@ -37,6 +38,7 @@ export class Game {
   private panelCleanups: (() => void)[] = [];
   private sceneCleanups: (() => void)[] = [];
   private seen = new Set<string>();
+  /** Seq of the newest log entry already announced. */
   private logSeen = 0;
   private unreadChat = 0;
   private lastFinished?: number;
@@ -105,12 +107,12 @@ export class Game {
     const prevCaseId = this.state?.activeCase?.id;
     this.state = state;
     if (first) {
-      this.logSeen = state.log.length;
+      this.logSeen = lastSeq(state.log);
       this.lastFinished = state.activeCase?.finishedAt;
       this.renderScene(0);
     } else {
-      this.announce(state.log.slice(this.logSeen));
-      this.logSeen = state.log.length;
+      this.announce(entriesAfter(state.log, this.logSeen));
+      this.logSeen = Math.max(this.logSeen, lastSeq(state.log));
       if (prevCaseId !== state.activeCase?.id) this.renderScene(0); // new clues may live in this scene
       else this.refreshSpots();
     }
@@ -342,7 +344,7 @@ export class Game {
 
   private announce(entries: LogEntry[]) {
     for (const e of entries) {
-      const mine = e.who === this.state.you.name;
+      const mine = e.whoId === this.state.you.id;
       if (e.kind === "chat") {
         if (!mine && this.panel?.kind !== "radio") {
           this.unreadChat++;
@@ -436,7 +438,7 @@ export class Game {
       case "backpack":
         return JSON.stringify(this.tools());
       case "radio":
-        return String(s.log.length);
+        return String(lastSeq(s.log));
       case "players":
         return JSON.stringify([s.players, c?.roles]);
       case "map":

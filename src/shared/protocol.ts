@@ -67,9 +67,15 @@ export interface PlayerView {
 }
 
 export interface LogEntry {
+  /** Increases by one per entry for the life of the room, so clients can find
+   *  new entries even after old ones are trimmed from the front of the log. */
+  seq: number;
   at: number;
   kind: "chat" | "system" | "solve" | "wrong" | "hint" | "mail";
+  /** Display name of the player who did it. */
   who?: string;
+  /** Id of that player; names aren't unique, so "is this mine?" uses this. */
+  whoId?: string;
   text: string;
 }
 

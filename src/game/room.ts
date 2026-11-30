@@ -61,6 +61,7 @@ export class Room {
   /** Insertion-ordered; the first player is the host. */
   readonly players = new Map<string, Player>();
   private log: LogEntry[] = [];
+  private nextSeq = 1;
   private solvedCases = new Set<string>();
   private active?: ActiveCase;
   emptySince?: number;
@@ -111,12 +112,12 @@ export class Room {
     const def = this.cases.find((c) => c.id === caseId);
     if (!def) throw new GameError("That letter isn't in the basket.");
     this.active = { def, solved: new Map(), hints: new Map(), startedAt: Date.now(), wrongGuesses: 0 };
-    this.addLog({ kind: "mail", who: player.name, text: `opened the letter from ${def.from}: "${def.subject}".` });
+    this.addLog({ kind: "mail", who: player.name, whoId: player.id, text: `opened the letter from ${def.from}: "${def.subject}".` });
   }
 
   closeCase(player: Player) {
     if (!this.active) return;
-    this.addLog({ kind: "mail", who: player.name, text: `put "${this.active.def.subject}" back in the basket.` });
+    this.addLog({ kind: "mail", who: player.name, whoId: player.id, text: `put "${this.active.def.subject}" back in the basket.` });
     this.active = undefined;
   }
 
@@ -133,7 +134,7 @@ export class Room {
     const correct = normalizeAnswer(guess) === normalizeAnswer(puzzle.answer);
     if (correct) {
       c.solved.set(puzzle.id, player.name);
-      this.addLog({ kind: "solve", who: player.name, text: `cracked ${puzzle.title}!` });
+      this.addLog({ kind: "solve", who: player.name, whoId: player.id, text: `cracked ${puzzle.title}!` });
       if (c.def.puzzles.every((p) => c.solved.has(p.id))) {
         c.finishedAt = now;
         this.solvedCases.add(c.def.id);
@@ -141,7 +142,7 @@ export class Room {
       }
     } else {
       c.wrongGuesses++;
-      this.addLog({ kind: "wrong", who: player.name, text: `tried "${guess.trim()}" on ${puzzle.title}.` });
+      this.addLog({ kind: "wrong", who: player.name, whoId: player.id, text: `tried "${guess.trim()}" on ${puzzle.title}.` });
     }
     return correct;
   }
@@ -152,12 +153,12 @@ export class Room {
     const n = c.hints.get(puzzle.id) ?? 0;
     if (n >= puzzle.hints.length) throw new GameError("No hints left for that puzzle.");
     c.hints.set(puzzle.id, n + 1);
-    this.addLog({ kind: "hint", who: player.name, text: `asked for a hint on ${puzzle.title}.` });
+    this.addLog({ kind: "hint", who: player.name, whoId: player.id, text: `asked for a hint on ${puzzle.title}.` });
   }
 
   chat(player: Player, text: string) {
     const clean = text.trim().slice(0, LIMITS.chat);
-    if (clean) this.addLog({ kind: "chat", who: player.name, text: clean });
+    if (clean) this.addLog({ kind: "chat", who: player.name, whoId: player.id, text: clean });
   }
 
   broadcast() {
@@ -181,7 +182,7 @@ export class Room {
         }),
       ),
       activeCase: this.active && this.caseView(this.active, player),
-      log: this.log,
+      log: [...this.log],
     };
   }
 
@@ -208,7 +209,9 @@ export class Room {
   static restore(s: RoomSnapshot, cases: readonly CaseDef[]): Room {
     const room = new Room(s.code, s.mode, cases);
     for (const p of s.players) room.players.set(p.id, { ...p, lastSubmitAt: 0 });
-    room.log = s.log;
+    // Snapshots saved before log entries had a seq get numbered in order.
+    room.log = s.log.map((e, i) => ({ ...e, seq: e.seq ?? i + 1 }));
+    room.nextSeq = Math.max(0, ...room.log.map((e) => e.seq)) + 1;
     room.solvedCases = new Set(s.solvedCases);
     const def = s.active && cases.find((c) => c.id === s.active!.caseId);
     if (s.active && def)
@@ -255,8 +258,8 @@ export class Room {
     if (![...this.players.values()].some((p) => p.conn)) this.emptySince = Date.now();
   }
 
-  private addLog(e: Omit<LogEntry, "at">) {
-    this.log.push({ at: Date.now(), ...e });
+  private addLog(e: Omit<LogEntry, "at" | "seq">) {
+    this.log.push({ seq: this.nextSeq++, at: Date.now(), ...e });
     if (this.log.length > LOG_LIMIT) this.log.splice(0, this.log.length - LOG_LIMIT);
   }
 }
