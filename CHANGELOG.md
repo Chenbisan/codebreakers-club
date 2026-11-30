@@ -2,6 +2,10 @@
 
 Versions are MAJOR.MINOR.PATCH plus a stage letter: **a** = alpha, **b** = beta, no letter = full release.
 
+## 0.2.4a — 2026-11-30
+- Fixed: if you refreshed after the host had closed their game, you were stuck on "Heading to the clubhouse…" forever. Now, after 10 seconds with no answer, you go back to the title screen and are told the clubhouse isn't open anymore.
+- Connection trouble now shows on the "Heading to the clubhouse…" screen too.
+
 ## 0.2.3a — 2026-11-30
 - **Nap time:** a friend who loses their connection, or hasn't touched the game for 3 minutes, takes a nap. Zs float over their avatar and everyone is told when they doze off and when they wake up.
 - **Hand over a napper's clues:** the host can open *Who's here* and hand a napping friend's clues to someone who's awake, so the case can always be finished. The clues stay with their new owner even after the napper wakes up.

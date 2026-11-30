@@ -13,6 +13,8 @@ document.body.append(statusEl);
 let game: Game | undefined;
 let session: Session | undefined;
 let stopIdleWatch: (() => void) | undefined;
+/** On the "Heading to the clubhouse…" screen, waiting for the host to answer. */
+let loading = false;
 
 const STATUS_TEXT: Record<NetStatus, string> = {
   ok: "",
@@ -23,7 +25,7 @@ const STATUS_TEXT: Record<NetStatus, string> = {
 const events: SessionEvents = {
   onMessage,
   onStatus(s) {
-    statusEl.hidden = s === "ok" || !game;
+    statusEl.hidden = s === "ok" || !(game || loading);
     statusEl.textContent = STATUS_TEXT[s];
   },
 };
@@ -63,11 +65,15 @@ function setInvite(code: string) {
 
 async function start(make: () => Promise<Session>) {
   app.replaceChildren(h("div", { class: "loading" }, "Heading to the clubhouse…"));
+  loading = true;
   try {
     session = await make();
   } catch (err) {
     savedSession.set(null);
+    statusEl.hidden = true;
     showTitle(err instanceof Error ? err.message : "Couldn't open the clubhouse.");
+  } finally {
+    loading = false;
   }
 }
 

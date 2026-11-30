@@ -278,6 +278,54 @@ describe("host and guest sessions", () => {
     expect(eve.state().players.map((p) => p.name)).toEqual(["Eve", "Theo"]);
   });
 
+  it("still resumes a refreshed guest when other room news reaches them first", async () => {
+    const { eve, host, theo, guest } = await clubhouse();
+    kill(guest);
+    const theo2 = await refreshed(theo);
+    const saved = theo2.net.savedSession.get();
+    if (saved?.kind !== "guest") throw new Error("expected a saved guest seat");
+    const resuming = theo2.net.GuestSession.resume(saved, theo2.events);
+    // The host doesn't know Theo refreshed, so it keeps sending his seat updates.
+    for (let i = 0; i < 5; i++) host.send({ t: "chat", text: `news ${i}` });
+    track(await resuming);
+    await eventually(() => expect(chats(theo2.state())).toContain("news 4"));
+    expect(eve.state().players.map((p) => p.name)).toEqual(["Eve", "Theo"]);
+  });
+
+  it("sends a refreshed guest back to the title when the host is gone", async () => {
+    const { host, theo, guest, code } = await clubhouse();
+    kill(host);
+    kill(guest);
+    const theo2 = await refreshed(theo);
+    const saved = theo2.net.savedSession.get();
+    if (saved?.kind !== "guest") throw new Error("expected a saved guest seat");
+    const wire = tap(code);
+    vi.useFakeTimers({ toFake: ["setTimeout"] }); // skip the 10 s wait for an answer
+    try {
+      const resuming = theo2.net.GuestSession.resume(saved, theo2.events);
+      const refused = expect(resuming).rejects.toThrow("That clubhouse isn't open anymore.");
+      // Let the resume request go out before time runs out.
+      while (!wire.heard.some((w) => w.k === "c")) await new Promise((r) => setImmediate(r));
+      await vi.advanceTimersByTimeAsync(10_000);
+      await refused;
+    } finally {
+      vi.useRealTimers();
+    }
+    // The stopped session stays quiet: no more presence pings.
+    const heard = wire.heard.length;
+    await new Promise((r) => setTimeout(r, 50));
+    expect(wire.heard).toHaveLength(heard);
+  });
+
+  it("tells a refreshed guest when their seat is gone", async () => {
+    const { theo, guest } = await clubhouse();
+    kill(guest);
+    const theo2 = await refreshed(theo);
+    const saved = theo2.net.savedSession.get();
+    if (saved?.kind !== "guest") throw new Error("expected a saved guest seat");
+    await expect(theo2.net.GuestSession.resume({ ...saved, cid: "no-such-seat" }, theo2.events)).rejects.toThrow("That seat isn't in this clubhouse anymore");
+  });
+
   it("frees the seat when a guest goes home", async () => {
     const { eve, theo, guest } = await clubhouse();
     guest.leave();

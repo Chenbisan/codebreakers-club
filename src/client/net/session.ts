@@ -300,14 +300,7 @@ export class GuestSession implements Session {
   static async join(code: string, name: string, ev: SessionEvents): Promise<GuestSession> {
     const s = new GuestSession(code, crypto.randomUUID(), undefined, ev);
     await s.connect();
-    await new Promise<void>((resolve, reject) => {
-      s.pendingJoin = { resolve, reject };
-      s.send({ t: "join", name, code });
-      setTimeout(() => reject(new GameError("Couldn't find that clubhouse. Check the code, and make sure the host has the game open.")), JOIN_TIMEOUT_MS);
-    }).catch((e) => {
-      s.stop();
-      throw e;
-    });
+    await s.handshake({ t: "join", name, code }, "Couldn't find that clubhouse. Check the code, and make sure the host has the game open.");
     savedSession.set({ kind: "guest", code, cid: s.cid, hostPub: s.hostPub });
     return s;
   }
@@ -315,8 +308,30 @@ export class GuestSession implements Session {
   static async resume(saved: Extract<SavedSession, { kind: "guest" }>, ev: SessionEvents): Promise<GuestSession> {
     const s = new GuestSession(saved.code, saved.cid, saved.hostPub, ev);
     await s.connect();
-    s.send({ t: "resume", code: saved.code, token: "" });
+    await s.handshake({ t: "resume", code: saved.code, token: "" }, "That clubhouse isn't open anymore.");
     return s;
+  }
+
+  /**
+   * Sends a join or resume and waits for the host to answer it. If the host
+   * refuses, or nobody answers in time, the session is stopped and this
+   * rejects with the reason (`silence` when there was no answer).
+   */
+  private async handshake(m: ClientMsg, silence: string) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        this.pendingJoin = { resolve, reject };
+        this.send(m);
+        timer = setTimeout(() => reject(new GameError(silence)), JOIN_TIMEOUT_MS);
+      });
+    } catch (e) {
+      this.pendingJoin = undefined;
+      this.stop();
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   send(m: ClientMsg) {
@@ -367,10 +382,13 @@ export class GuestSession implements Session {
     this.inN = w.n;
     this.hostAlive();
 
-    if (this.pendingJoin) {
-      if (w.m.t === "joined") this.pendingJoin.resolve();
-      else if (w.m.t === "error" && w.m.fatal) return this.pendingJoin.reject(new GameError(w.m.message));
+    // Only the host's answer settles a join or resume. Other room news can
+    // arrive first (the host may still be sending to this seat) and is passed on.
+    if (this.pendingJoin && w.m.t === "joined") {
+      this.pendingJoin.resolve();
       this.pendingJoin = undefined;
+    } else if (this.pendingJoin && w.m.t === "error" && w.m.fatal) {
+      return this.pendingJoin.reject(new GameError(w.m.message));
     }
     if (w.m.t === "error" && w.m.fatal) {
       savedSession.set(null);
