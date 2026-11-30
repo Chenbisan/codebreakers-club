@@ -2,6 +2,8 @@
 
 An escape-room style cipher game for 1–6 players, in the browser.
 
+**New here? Start with [PROJECT.md](PROJECT.md)** for the vision, design intent, decisions and workflow. Work is tracked in [GitHub Issues](https://github.com/Chenbisan/codebreakers-club/issues).
+
 Eve started a codebreaking club with friends she met at school. The club is so good that people around the world mail them puzzles. Eve's mom brings the mail out to the club's clubhouse in Eve's backyard: a little watermelon-pink shed with a green tin roof. Everyone comes over to crack the puzzles together.
 
 ## Run it
