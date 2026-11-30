@@ -86,6 +86,7 @@ Details on each character: [docs/characters.md](docs/characters.md).
 - **Shared style block:** `art/prompts/style.txt`; include it in every image prompt. **Style reference:** `art/eve-sheet.png`; pass it with `--ref` for consistency.
 - **Generation:** `tools/gen_image.py` (Gemini, default model Nano Banana 2.1, `--size 2K` for backgrounds). Prefer **one information-dense image per call** (e.g. a whole character sheet) over several small ones. New walls use an existing wall as a `--ref` so the room stays consistent; day/night variants are **edits** of the same painting so hotspots still line up.
 - **Files:** full-size masters in `art/source/` (WebP q95), web versions in `src/client/assets/art/` (2048–2400px WebP q82), prompts in `art/prompts/`.
+- **Preview first:** before generating or changing art, show a quick mockup (the proposed layout sketched over the current art) and get approval. This saves money and avoids results nobody wanted.
 - **Characters:** each club member gets one model sheet: everyday outfit and Codebreaker form (front, 3/4, back) plus dialogue expressions.
 
 ## Roadmap

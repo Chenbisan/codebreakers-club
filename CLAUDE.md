@@ -7,5 +7,6 @@ House rules:
 - Pushing to `main` deploys to GitHub Pages. Reference the issue in the fixing commit (`Fixes #N`).
 - Run `npm run typecheck` and `npm test` before pushing. New cases need solvability tests, with ciphertext generated via `src/shared/ciphers.ts`, never pasted.
 - Keep it lean: no new dependencies or frameworks unless clearly worth it.
+- **Preview before generating art.** For any art change, first show a free mockup (sketch the proposed layout over the current art, or compare existing versions) and get approval. Never iterate on paid image generation without the owner seeing the direction.
 - No text baked into generated images; prompts start from `art/prompts/style.txt` with `art/eve-sheet.png` as the style reference. Log every generated image (the tool does this).
 - Never commit, echo or ask for API keys. Keys live in the cloud environment's network secrets.
