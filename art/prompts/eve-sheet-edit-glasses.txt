@@ -1,0 +1,3 @@
+Edit the attached character model sheet. Keep everything exactly the same (layout, art style, poses, outfits, colors, hair, expressions, background) with two changes:
+1. Give Eve round glasses with green frames (rind green #3FA34D) in every view: all three everyday full-body views, all three Codebreaker form full-body views (including the back view, where only the arms of the glasses show near the ears), and all six head-and-shoulders dialogue portraits. The lenses are clear so her eyes and expressions still read clearly.
+2. Remove the caption text at the bottom. The image must contain no text at all.
