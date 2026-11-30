@@ -520,19 +520,23 @@ const windowScene: SceneDef = {
         <circle cx="574" cy="160" r="22" fill="#fff6d6" ${ol(2)}/>
         <circle cx="566" cy="154" r="4" fill="#efe2b8"/><circle cx="580" cy="168" r="3" fill="#efe2b8"/>
         ${[[284, 138], [330, 186], [462, 128], [512, 196], [612, 236], [380, 132], [430, 170]]
-          .map(([x, y], i) => `<path d="M${x} ${y - 4} L${x + 1.2} ${y - 1.2} L${x + 4} ${y} L${x + 1.2} ${y + 1.2} L${x} ${y + 4} L${x - 1.2} ${y + 1.2} L${x - 4} ${y} L${x - 1.2} ${y - 1.2} Z" fill="#fff" opacity="${0.6 + (i % 3) * 0.15}"/>`)
+          .map(([x, y], i) => `<path class="star" style="animation-delay:-${i * 0.7}s" d="M${x} ${y - 4} L${x + 1.2} ${y - 1.2} L${x + 4} ${y} L${x + 1.2} ${y + 1.2} L${x} ${y + 4} L${x - 1.2} ${y + 1.2} L${x - 4} ${y} L${x - 1.2} ${y - 1.2} Z" fill="#fff" opacity="${0.6 + (i % 3) * 0.15}"/>`)
           .join("")}
+        <path class="shooting-star" d="M0 0 L-60 -18" stroke="#fff" stroke-width="3" stroke-linecap="round" pointer-events="none"/>
         <path d="M248 330 Q 360 300 470 322 T 632 312 V358 H248 Z" fill="#2c5a3c"/>
+        <rect x="452" y="180" width="24" height="70" fill="#9a5b4a" ${ol(2)}/>
+        <rect x="448" y="174" width="32" height="10" rx="2" fill="#7e4638" ${ol(2)}/>
+        <g class="smoke" pointer-events="none">${[0, 1, 2].map((i) => `<circle cx="464" cy="166" r="${6 + i * 2}" fill="#cfd8ef" opacity=".5" style="animation-delay:-${i * 1.3}s"/>`).join("")}</g>
         <path d="M292 358 V244 L400 178 L508 244 V358 Z" fill="#f3e2c4" ${ol(2.5)}/>
         <path d="M400 178 L508 244 V358 H470 V250 Z" fill="#000" opacity=".12"/>
         <path d="M280 248 L400 172 L520 248" fill="none" stroke="#7b3a4a" stroke-width="14" stroke-linejoin="round"/>
         <path d="M280 248 L400 172 L520 248" fill="none" ${ol(2.5)}/>
-        <rect x="452" y="186" width="22" height="40" fill="#9a5b4a" ${ol(2)}/>
         ${[[318, 270], [436, 270]].map(([x, y]) => `<rect x="${x - 6}" y="${y - 6}" width="58" height="58" fill="${C.warm}" opacity=".35" filter="url(#s-blur)"/><rect x="${x}" y="${y}" width="46" height="46" fill="${C.warm}" ${ol(2)}/><path d="M${x + 23} ${y} V${y + 46} M${x} ${y + 23} H${x + 46}" stroke="#d39e3c" stroke-width="3"/>`).join("")}
         <rect x="378" y="212" width="44" height="36" fill="#2b3766" data-lamp="window" ${ol(2)}/>
         <path d="M400 212 V248 M378 230 H422" stroke="#1d2550" stroke-width="2.5" pointer-events="none"/>
         <path d="M248 358 Q 270 326 300 344 Q 320 318 350 342 Q 372 322 396 346 V358 Z" fill="#23703a" ${ol(2)}/>
         <path d="M520 358 Q 540 322 570 342 Q 594 316 620 340 L632 338 V358 Z" fill="#23703a" ${ol(2)}/>
+        <g pointer-events="none">${[[300, 320], [540, 330], [600, 300], [360, 340]].map(([x, y], i) => `<circle class="firefly" cx="${x}" cy="${y}" r="3" fill="#f6ff9c" style="animation-delay:-${i * 1.7}s;animation-duration:${5 + i}s"/>`).join("")}</g>
         <path d="M262 124 L330 124 L262 220 Z" fill="url(#s-glass)"/>
         <path d="M560 358 L632 262 L632 300 L590 358 Z" fill="#fff" opacity=".07"/>
         <rect x="433" y="112" width="14" height="246" fill="${C.rind}" ${ol(2)}/>

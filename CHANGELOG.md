@@ -2,6 +2,13 @@
 
 Versions are MAJOR.MINOR.PATCH plus a stage letter: **a** = alpha, **b** = beta, no letter = full release.
 
+## 0.1.1a — 2026-11-30
+- **The backyard comes alive:** clouds drift across the sky, flowers sway, the tree rustles and a flock of birds flies by every so often.
+- **A night sky to watch:** through the clubhouse window the stars twinkle, fireflies drift over the yard, smoke curls from the chimney and a shooting star streaks past now and then.
+- **Click the decorations!** Posters and sticky notes wiggle, the bunting and plant sway, the chair bounces, the string lights flash and the desk lamp switches on and off.
+- Chimneys now sit behind the roof instead of floating in front of it.
+- Chunkier, shinier buttons on the dashboard and the turn arrows.
+
 ## 0.1.0a — 2026-11-30
 - **First alpha!** Explore Eve's watermelon clubhouse: four walls (the Pink Door, the Desk, the Window and the Lounge). Turn with the big arrows or ← →, or jump around with the 🗺️ Map (M).
 - **Click anything** to take a closer look. Objects that hide something new for you sparkle.

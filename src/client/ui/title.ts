@@ -20,24 +20,33 @@ const BACKYARD = `
     <filter id="t-drop" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="5" dy="9" stdDeviation="6" flood-color="#2c4a1c" flood-opacity=".3"/></filter>
   </defs>
   <rect width="1000" height="600" fill="url(#t-sky)"/>
-  <circle cx="850" cy="110" r="110" fill="url(#t-sun)"/>
+  <circle class="sun-glow" cx="850" cy="110" r="110" fill="url(#t-sun)"/>
   <circle cx="850" cy="110" r="44" fill="#ffe58a" ${L}/>
-  ${[[180, 100, 1], [560, 70, 0.8], [700, 170, 0.6]]
-    .map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})" filter="url(#t-drop)"><path d="M-80 20 Q-90 -10 -50 -12 Q-40 -44 0 -36 Q30 -60 60 -30 Q96 -30 90 10 Q92 26 70 26 H-66 Q-84 26 -80 20 Z" fill="#fff" ${L}/><path d="M-66 18 H70" stroke="#d6eaff" stroke-width="8" stroke-linecap="round"/></g>`)
+  ${[[100, 1, 110, -40], [70, 0.8, 140, -100], [170, 0.6, 180, -30]]
+    .map(([y, k, dur, delay]) => `<g class="cloud" style="animation-duration:${dur}s;animation-delay:${delay}s"><g transform="translate(0 ${y}) scale(${k})" filter="url(#t-drop)"><path d="M-80 20 Q-90 -10 -50 -12 Q-40 -44 0 -36 Q30 -60 60 -30 Q96 -30 90 10 Q92 26 70 26 H-66 Q-84 26 -80 20 Z" fill="#fff" ${L}/><path d="M-66 18 H70" stroke="#d6eaff" stroke-width="8" stroke-linecap="round"/></g></g>`)
     .join("")}
+  <g class="birds">
+    ${[[0, 0, 1], [38, 18, 0.8], [-30, 26, 0.7]]
+      .map(([dx, dy, k], i) => `<g transform="translate(${dx} ${70 + dy}) scale(${k})"><g class="bird" style="animation-delay:-${i * 0.15}s"><path class="wing-l" d="M0 0 Q -10 -10 -22 -4" fill="none" stroke="#3d2630" stroke-width="4" stroke-linecap="round"/><path class="wing-r" d="M0 0 Q 10 -10 22 -4" fill="none" stroke="#3d2630" stroke-width="4" stroke-linecap="round"/></g></g>`)
+      .join("")}
+  </g>
   <path d="M0 330 Q 200 260 420 310 T 1000 290 V600 H0 Z" fill="url(#t-hill)"/>
   <g filter="url(#t-drop)">
+    <rect x="226" y="128" width="28" height="80" fill="#a8604e" ${L}/>
+    <rect x="221" y="120" width="38" height="12" rx="2" fill="#8c4c3e" ${L}/>
+    <path d="M231 136 v40" stroke="#c27a66" stroke-width="4" opacity=".7"/>
     <path d="M40 372 V218 L170 134 L300 218 V372 Z" fill="url(#t-house)" ${L}/>
     <path d="M24 226 L170 124 L316 226" fill="none" stroke="#9b4a5c" stroke-width="18" stroke-linejoin="round"/>
     <path d="M24 226 L170 124 L316 226" fill="none" ${L}/>
-    <rect x="226" y="142" width="26" height="46" fill="#a8604e" ${L}/>
     ${[[84, 250], [204, 250], [144, 180]].map(([x, y]) => `<rect x="${x}" y="${y}" width="52" height="48" fill="#bfe6ff" ${L}/><path d="M${x + 26} ${y} V${y + 48} M${x} ${y + 24} H${x + 52}" stroke="#3d2630" stroke-width="3"/><path d="M${x + 4} ${y + 4} L${x + 20} ${y + 4} L${x + 4} ${y + 20} Z" fill="#fff" opacity=".7"/>`).join("")}
   </g>
   <g filter="url(#t-drop)">
     <rect x="884" y="250" width="26" height="130" fill="#8a5a32" ${L}/>
+    <g class="canopy">
     <circle cx="896" cy="230" r="86" fill="url(#t-canopy)" ${L}/>
     <circle cx="850" cy="250" r="50" fill="url(#t-canopy)" ${L}/>
     ${[[870, 200], [920, 250], [840, 240]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#ff5c8a" ${L}/>`).join("")}
+    </g>
   </g>
   <g>
     ${Array.from({ length: 26 }, (_, i) => `<path d="M${i * 40 + 3} 382 v-72 l14 -14 l14 14 v72 z" fill="#fff8f0" ${L}/><path d="M${i * 40 + 24} 300 v80" stroke="#e8d9c8" stroke-width="5"/>`).join("")}
@@ -69,7 +78,7 @@ const BACKYARD = `
   </g>
   ${[[430, 530], [520, 560], [610, 540], [700, 566]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="34" ry="12" fill="#d8c7a8" ${L}/>`).join("")}
   ${[[110, 520, "#ff5c8a"], [260, 566, "#f5b731"], [820, 530, "#ff5c8a"], [930, 480, "#8a5cf5"], [180, 470, "#f5b731"]]
-    .map(([x, y, c]) => `<g transform="translate(${x} ${y})"><path d="M0 0 V22" stroke="#2f8a40" stroke-width="4"/>${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-8" rx="6" ry="9" fill="${c}" ${L} transform="rotate(${a})"/>`).join("")}<circle r="5" fill="#ffe58a" ${L}/></g>`)
+    .map(([x, y, c], i) => `<g transform="translate(${x} ${y})"><g class="flower" style="animation-duration:${3 + (i % 3) * 0.7}s;animation-delay:-${i * 0.6}s"><path d="M0 0 V22" stroke="#2f8a40" stroke-width="4"/><path d="M0 14 q 8 -6 12 0 q -6 4 -12 0" fill="#4fae43" ${L}/>${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-8" rx="6" ry="9" fill="${c}" ${L} transform="rotate(${a})"/>`).join("")}<circle r="5" fill="#ffe58a" ${L}/></g></g>`)
     .join("")}
   <g transform="translate(250 430)" filter="url(#t-drop)">
     <ellipse cx="0" cy="0" rx="46" ry="30" fill="#3fa34d" ${L}/>

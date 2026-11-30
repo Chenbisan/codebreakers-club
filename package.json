@@ -1,6 +1,6 @@
 {
   "name": "codebreakers-club",
-  "version": "0.1.0-alpha",
+  "version": "0.1.1-alpha",
   "private": true,
   "type": "module",
   "description": "Escape-room style cipher puzzle game for 1-6 players. Static site; co-op over Supabase Realtime.",
