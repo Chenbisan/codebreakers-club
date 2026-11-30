@@ -19,7 +19,7 @@ npm run dev        # http://localhost:5173
 ```
 
 ```bash
-npm test           # vitest: ciphers, room engine, case validity/solvability
+npm test           # vitest: ciphers, room engine, multiplayer + signing, case validity/solvability
 ```
 
 ```bash
