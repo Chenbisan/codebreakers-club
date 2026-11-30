@@ -1,12 +1,9 @@
 import { defineConfig } from "vite";
 
-const SERVER_PORT = Number(process.env.PORT ?? 8787);
-
 export default defineConfig({
   root: "src/client",
+  // Relative asset paths so the build works under any GitHub Pages path.
+  base: "./",
   build: { outDir: "../../dist", emptyOutDir: true },
-  server: {
-    port: 5173,
-    proxy: { "/ws": { target: `ws://localhost:${SERVER_PORT}`, ws: true } },
-  },
+  server: { port: 5173 },
 });

@@ -3,27 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Escape-room style cipher puzzle game for solo or co-op play.",
+  "description": "Escape-room style cipher puzzle game for 1-6 players. Static site; co-op over Supabase Realtime.",
   "scripts": {
-    "dev": "concurrently -k -n server,client -c blue,green \"tsx watch src/server/index.ts\" \"vite\"",
+    "dev": "vite",
     "build": "vite build",
-    "start": "NODE_ENV=production tsx src/server/index.ts",
+    "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
-    "tsx": "^4.23.15",
-    "ws": "^8.23.1"
-  },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "@types/ws": "^8.18.1",
-    "concurrently": "^10.0.7",
     "typescript": "^5.9.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2"
   }
 }

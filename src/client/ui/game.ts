@@ -147,8 +147,8 @@ export class Game {
   }
 
   private onKey = (e: KeyboardEvent) => {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === "Escape" && this.panel) return this.closePanel();
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (this.panel) return;
     if (e.key === "ArrowLeft") this.turn(-1);
     else if (e.key === "ArrowRight") this.turn(1);
@@ -266,9 +266,10 @@ export class Game {
       "button",
       {
         class: "chip code",
-        title: "Copy clubhouse code",
+        title: "Copy invite link",
         onclick: () => {
-          navigator.clipboard?.writeText(s.code).then(() => this.toast("Code copied. Send it to your friends!"));
+          const link = `${location.origin}${location.pathname}?join=${s.code}`;
+          navigator.clipboard?.writeText(link).then(() => this.toast("Invite link copied. Send it to your friends!"));
         },
       },
       s.mode === "solo" ? "Solo" : `Code ${s.code}`,
@@ -349,9 +350,9 @@ export class Game {
   }
 
   private leave() {
-    if (!confirm("Head home? You can rejoin with the clubhouse code.")) return;
-    this.send({ t: "leave" });
-    this.onLeave();
+    const host = this.state.you.host && this.state.mode === "coop" && this.state.players.length > 1;
+    const q = host ? "Close the clubhouse? This ends the game for everyone." : "Head home? You can come back with the clubhouse code.";
+    if (this.state.mode === "solo" || confirm(q)) this.onLeave();
   }
 
   // ---- panels ----------------------------------------------------------------
@@ -519,7 +520,7 @@ export class Game {
     return h("div", { class: "lock" }, h("div", { class: "muted small" }, `Answer: ${pz.answerFormat}`), form, hints);
   }
 
-  /** Called by main when the server answers a submission. */
+  /** Called when the host answers a submission. */
   onResult(puzzleId: string, correct: boolean) {
     if (correct) return; // the solve toast covers it
     const input = this.overlay.querySelector<HTMLInputElement>(`[data-keep="answer-${puzzleId}"]`);

@@ -414,7 +414,7 @@ input:focus, textarea:focus { border-color: var(--melon-deep); box-shadow: 0 0 0
 /* ---- small screens ---- */
 @media (max-width: 640px) {
   .brand { font-size: 0; gap: 0; }
-  .chip.ghost { display: none; }
+  .chip.ghost { padding: 3px 8px; }
   .banner { font-size: 17px; top: 8px; padding: 0 14px; }
   .nav-arrow { height: 56px; padding: 0 4px; }
   .nav-arrow .icon { width: 26px; height: 26px; }

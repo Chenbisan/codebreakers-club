@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ServerMsg } from "../src/shared/protocol.ts";
-import { initiation } from "../src/server/content/examples/initiation.ts";
-import { GameError, Room, RoomManager, assignRoles } from "../src/server/rooms.ts";
+import { initiation } from "../src/game/content/examples/initiation.ts";
+import { GameError, Room, assignRoles, newRoomCode } from "../src/game/room.ts";
 
 const conn = () => {
   const inbox: ServerMsg[] = [];
@@ -96,14 +96,24 @@ describe("Room", () => {
   });
 });
 
-describe("RoomManager", () => {
-  it("creates readable codes and sweeps idle rooms", () => {
-    const m = new RoomManager([], 1000);
-    const room = m.create("coop");
-    expect(room.code).toMatch(/^[A-HJ-NP-Z2-9]{4}$/);
-    expect(m.get(room.code.toLowerCase())).toBe(room);
-    room.emptySince = 0;
-    m.sweep(5000);
-    expect(m.size).toBe(0);
+describe("codes and snapshots", () => {
+  it("makes readable codes", () => {
+    for (let i = 0; i < 50; i++) expect(newRoomCode()).toMatch(/^[A-HJ-NP-Z2-9]{4}$/);
+  });
+
+  it("restores a room mid-case from a snapshot", () => {
+    const room = new Room("SNAP", "coop", [initiation]);
+    const a = room.join("Ana", conn());
+    room.join("Ben", conn());
+    room.openCase(a, "initiation");
+    room.submit(a, "note", "seeds");
+    room.hint(a, "whiteboard");
+    const copy = Room.restore(JSON.parse(JSON.stringify(room.snapshot())), [initiation]);
+    const pa = copy.resume(a.token, conn());
+    const v = copy.view(pa);
+    expect(v.players.map((p) => p.name)).toEqual(["Ana", "Ben"]);
+    expect(v.players[1].connected).toBe(false);
+    expect(v.activeCase!.puzzles.find((p) => p.id === "note")!.solved).toBe(true);
+    expect(v.activeCase!.hintsUsed).toBe(1);
   });
 });

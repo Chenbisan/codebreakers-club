@@ -41,7 +41,7 @@ export interface TitleActions {
   join(name: string, code: string): void;
 }
 
-export function renderTitle(actions: TitleActions, error?: string): HTMLElement {
+export function renderTitle(actions: TitleActions, error?: string, joinCode = ""): HTMLElement {
   const name = h("input", {
     id: "name",
     maxlength: LIMITS.name,
@@ -49,7 +49,7 @@ export function renderTitle(actions: TitleActions, error?: string): HTMLElement 
     autocomplete: "nickname",
     value: storage.get(NAME_KEY) ?? "",
   });
-  const code = h("input", { id: "code", maxlength: 4, placeholder: "CODE", autocomplete: "off", spellcheck: "false", class: "code-input" });
+  const code = h("input", { id: "code", value: joinCode, maxlength: 4, placeholder: "CODE", autocomplete: "off", spellcheck: "false", class: "code-input" });
   code.addEventListener("input", () => (code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, "")));
   const msg = h("p", { class: "form-error", role: "alert" }, error ?? "");
 

@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { SPOTS } from "../src/client/scenes.ts";
 import { MORSE, acrostic, bookCipherLookup, caesar, fromMorse, normalizeAnswer, vigenereDecrypt } from "../src/shared/ciphers.ts";
 import type { Clue } from "../src/shared/protocol.ts";
-import { CASES } from "../src/server/content/index.ts";
-import * as ex from "../src/server/content/examples/initiation.ts";
-import type { CaseDef } from "../src/server/content/types.ts";
+import { CASES } from "../src/game/content/index.ts";
+import * as ex from "../src/game/content/examples/initiation.ts";
+import type { CaseDef } from "../src/game/content/types.ts";
 
 const ALL_CASES: CaseDef[] = [...CASES, ex.initiation];
 

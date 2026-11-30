@@ -1,4 +1,3 @@
-import { randomBytes, randomUUID } from "node:crypto";
 import { normalizeAnswer } from "../shared/ciphers.ts";
 import {
   LIMITS,
@@ -12,6 +11,22 @@ import {
   type ServerMsg,
 } from "../shared/protocol.ts";
 import type { CaseDef, PuzzleDef } from "./content/types.ts";
+
+export interface RoomSnapshot {
+  code: string;
+  mode: Mode;
+  players: { id: string; token: string; name: string }[];
+  log: LogEntry[];
+  solvedCases: string[];
+  active?: {
+    caseId: string;
+    solved: [string, string][];
+    hints: [string, number][];
+    startedAt: number;
+    finishedAt?: number;
+    wrongGuesses: number;
+  };
+}
 
 export interface Connection {
   send(msg: ServerMsg): void;
@@ -34,7 +49,7 @@ interface ActiveCase {
   wrongGuesses: number;
 }
 
-const LOG_LIMIT = 200;
+const LOG_LIMIT = 100;
 const SUBMIT_COOLDOWN_MS = 750;
 // No 0/O or 1/I so codes are easy to read out loud.
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -45,8 +60,8 @@ export class GameError extends Error {}
 export class Room {
   /** Insertion-ordered; the first player is the host. */
   readonly players = new Map<string, Player>();
-  private readonly log: LogEntry[] = [];
-  private readonly solvedCases = new Set<string>();
+  private log: LogEntry[] = [];
+  private solvedCases = new Set<string>();
   private active?: ActiveCase;
   emptySince?: number;
 
@@ -62,7 +77,7 @@ export class Room {
     const cleanName = name.trim().slice(0, LIMITS.name) || "Codebreaker";
     if (this.mode === "solo" && this.players.size > 0) throw new GameError("That clubhouse is a solo game.");
     if (this.players.size >= LIMITS.playersPerRoom) throw new GameError("That clubhouse is full.");
-    const player: Player = { id: randomUUID(), token: randomUUID(), name: cleanName, conn, lastSubmitAt: 0 };
+    const player: Player = { id: crypto.randomUUID(), token: crypto.randomUUID(), name: cleanName, conn, lastSubmitAt: 0 };
     this.players.set(player.id, player);
     this.emptySince = undefined;
     this.addLog({ kind: "system", text: `${cleanName} came over.` });
@@ -170,6 +185,45 @@ export class Room {
     };
   }
 
+  /** Plain-JSON copy of everything needed to rebuild the room (connections excluded). */
+  snapshot(): RoomSnapshot {
+    const a = this.active;
+    return {
+      code: this.code,
+      mode: this.mode,
+      players: [...this.players.values()].map(({ id, token, name }) => ({ id, token, name })),
+      log: this.log,
+      solvedCases: [...this.solvedCases],
+      active: a && {
+        caseId: a.def.id,
+        solved: [...a.solved],
+        hints: [...a.hints],
+        startedAt: a.startedAt,
+        finishedAt: a.finishedAt,
+        wrongGuesses: a.wrongGuesses,
+      },
+    };
+  }
+
+  static restore(s: RoomSnapshot, cases: readonly CaseDef[]): Room {
+    const room = new Room(s.code, s.mode, cases);
+    for (const p of s.players) room.players.set(p.id, { ...p, lastSubmitAt: 0 });
+    room.log = s.log;
+    room.solvedCases = new Set(s.solvedCases);
+    const def = s.active && cases.find((c) => c.id === s.active!.caseId);
+    if (s.active && def)
+      room.active = {
+        def,
+        solved: new Map(s.active.solved),
+        hints: new Map(s.active.hints),
+        startedAt: s.active.startedAt,
+        finishedAt: s.active.finishedAt,
+        wrongGuesses: s.active.wrongGuesses,
+      };
+    room.emptySince = Date.now();
+    return room;
+  }
+
   private caseView(c: ActiveCase, player: Player): CaseView {
     const roles = assignRoles([...this.players.keys()], c.def.roles);
     const mine = new Set(roles[player.id] ?? []);
@@ -253,40 +307,7 @@ export function puzzleSpots(p: PuzzleDef): string[] {
   return [...spots];
 }
 
-export class RoomManager {
-  private readonly rooms = new Map<string, Room>();
-
-  constructor(
-    private readonly cases: readonly CaseDef[],
-    private readonly idleMs = 30 * 60_000,
-  ) {}
-
-  create(mode: Mode): Room {
-    let code: string;
-    do code = randomCode();
-    while (this.rooms.has(code));
-    const room = new Room(code, mode, this.cases);
-    this.rooms.set(code, room);
-    return room;
-  }
-
-  get(code: string): Room {
-    const room = this.rooms.get(code.trim().toUpperCase());
-    if (!room) throw new GameError("No clubhouse with that code.");
-    return room;
-  }
-
-  /** Drop rooms nobody has been connected to for idleMs. */
-  sweep(now = Date.now()) {
-    for (const [code, room] of this.rooms)
-      if (room.emptySince !== undefined && now - room.emptySince > this.idleMs) this.rooms.delete(code);
-  }
-
-  get size() {
-    return this.rooms.size;
-  }
-}
-
-function randomCode(): string {
-  return [...randomBytes(4)].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+/** Random 4-character clubhouse code. */
+export function newRoomCode(): string {
+  return Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => CODE_ALPHABET[n % CODE_ALPHABET.length]).join("");
 }

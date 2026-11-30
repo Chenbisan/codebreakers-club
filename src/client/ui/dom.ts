@@ -31,29 +31,36 @@ export function svg(markup: string, attrs: Record<string, string> = {}): SVGSVGE
   return tpl.content.firstElementChild as SVGSVGElement;
 }
 
-export const storage = {
-  get(key: string): string | null {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  set(key: string, value: string) {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      /* private mode etc. */
-    }
-  },
-  remove(key: string) {
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      /* ignore */
-    }
-  },
-};
+function makeStore(get: () => Storage) {
+  return {
+    get(key: string): string | null {
+      try {
+        return get().getItem(key);
+      } catch {
+        return null;
+      }
+    },
+    set(key: string, value: string) {
+      try {
+        get().setItem(key, value);
+      } catch {
+        /* private mode, quota, etc. */
+      }
+    },
+    remove(key: string) {
+      try {
+        get().removeItem(key);
+      } catch {
+        /* ignore */
+      }
+    },
+  };
+}
+
+/** Per-browser storage (name, notepad, signing key). */
+export const storage = makeStore(() => localStorage);
+/** Per-tab storage that survives a refresh (your seat in a clubhouse). */
+export const tabStorage = makeStore(() => sessionStorage);
 
 export function formatDuration(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));

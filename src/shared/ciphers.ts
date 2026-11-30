@@ -1,5 +1,5 @@
-// Pure cipher helpers shared by the server (content generation, validation)
-// and the client (in-game tools). Letters only are transformed; everything
+// Pure cipher helpers shared by the game engine (content generation, answer
+// checks) and the in-game tools. Letters only are transformed; everything
 // else passes through untouched so punctuation/spacing survives.
 
 const A = "A".charCodeAt(0);
