@@ -89,7 +89,7 @@ tests/               vitest suites
 
 ## Art generation (dev-time only)
 
-`tools/gen_image.py` generates art with Gemini image models; the game itself never calls it. Prompts live in `art/prompts/` (`style.txt` is the shared style block), and every image is logged with an estimated cost in `art/generation-log.jsonl`. Guardrails: at most 4 images per call and 30 per day. The API key is a network secret on the cloud environment (header `x-goog-api-key` for `generativelanguage.googleapis.com`); locally, set `GEMINI_API_KEY`.
+`tools/gen_image.py` generates art with Gemini image models; the game itself never calls it. Prompts live in `art/prompts/` (`style.txt` is the shared style block), and every image is logged with an estimated cost in `art/generation-log.jsonl`. Spending is capped by the monthly limit on the Google Cloud billing account; `--spent` prints the estimated total. The API key is a network secret on the cloud environment (header `x-goog-api-key` for `generativelanguage.googleapis.com`); locally, set `GEMINI_API_KEY`.
 
 ```bash
 python3 -I tools/gen_image.py --prompt-file art/prompts/eve-sheet.txt --out art/eve-sheet.png --ref art/style-ref.png
