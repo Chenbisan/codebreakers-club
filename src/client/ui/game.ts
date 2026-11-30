@@ -1,5 +1,6 @@
 import type { CaseView, Clue, ClientMsg, LogEntry, PuzzleView, RoomState, ToolId } from "../../shared/protocol.ts";
 import { SCENES, SPOTS, VIEWBOX, type SceneDef } from "../scenes.ts";
+import { versionTag } from "./changelog.ts";
 import { renderClue, playMorse } from "./clues.ts";
 import { formatDuration, h, storage, svg } from "./dom.ts";
 import { notepad, renderTool, TOOL_INFO } from "./tools.ts";
@@ -63,7 +64,7 @@ export class Game {
 
     this.navLeft.addEventListener("click", () => this.turn(-1));
     this.navRight.addEventListener("click", () => this.turn(1));
-    this.stageEl.append(this.sceneHost, this.bannerEl, this.navLeft, this.navRight, this.tooltip);
+    this.stageEl.append(this.sceneHost, this.bannerEl, this.navLeft, this.navRight, this.tooltip, versionTag());
 
     for (const [id, label] of [
       ["map", "Map"],
@@ -187,6 +188,18 @@ export class Game {
       g.addEventListener("pointerleave", () => this.hideTip());
       g.addEventListener("focus", () => this.showTip(def.label, g));
       g.addEventListener("blur", () => this.hideTip());
+    }
+
+    // Decorations that just do something silly when clicked.
+    for (const g of art.querySelectorAll<SVGGElement>("[data-fun]")) {
+      g.addEventListener("click", () => {
+        const cls = `fun-${g.dataset.fun}`;
+        if (g.dataset.fun === "lamp") return void g.classList.toggle("lamp-off");
+        g.classList.remove(cls);
+        void g.getBoundingClientRect(); // restart the animation
+        g.classList.add(cls);
+      });
+      g.addEventListener("animationend", () => g.classList.remove(`fun-${g.dataset.fun}`));
     }
 
     this.sceneHost.replaceChildren(art);

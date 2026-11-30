@@ -1,40 +1,81 @@
 import { LIMITS, type Mode } from "../../shared/protocol.ts";
+import { versionTag } from "./changelog.ts";
 import { h, storage, svg } from "./dom.ts";
 
 const NAME_KEY = "cbc.name";
 
+const L = `stroke="#3d2630" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+
 const BACKYARD = `
-  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky-top)"/><stop offset="1" stop-color="var(--sky-bottom)"/></linearGradient></defs>
-  <rect width="1000" height="600" fill="url(#sky)"/>
-  <circle cx="840" cy="110" r="54" fill="var(--sun)"/>
-  <g fill="var(--cream)" opacity=".9"><ellipse cx="200" cy="110" rx="70" ry="22"/><ellipse cx="250" cy="96" rx="50" ry="24"/><ellipse cx="620" cy="150" rx="60" ry="18"/></g>
-  <path d="M40 360 v-150 l130 -80 l130 80 v150 z" fill="var(--house)"/>
-  <rect x="90" y="250" width="50" height="50" fill="var(--house-window)"/><rect x="200" y="250" width="50" height="50" fill="var(--house-window)"/>
-  <rect x="145" y="180" width="50" height="42" fill="var(--house-window)"/>
-  <rect y="360" width="1000" height="240" fill="var(--grass)"/>
-  <g fill="var(--fence)">${Array.from({ length: 26 }, (_, i) => `<path d="M${i * 40} 365 v-70 l14 -14 l14 14 v70 z"/>`).join("")}<rect y="310" width="1000" height="10"/><rect y="345" width="1000" height="10"/></g>
-  <rect y="365" width="1000" height="235" fill="var(--grass)"/>
-  <path d="M0 470 q 250 -30 500 0 t 500 0 v130 h-1000 z" fill="var(--grass-dark)" opacity=".5"/>
-  <g transform="translate(460 170)">
-    <rect x="0" y="110" width="300" height="200" fill="var(--melon)"/>
-    ${Array.from({ length: 7 }, (_, i) => `<rect x="${i * 44}" y="110" width="20" height="200" fill="var(--melon-deep)" opacity=".25"/>`).join("")}
-    <path d="M-30 120 L150 10 L330 120 Z" fill="var(--rind)"/>
-    ${Array.from({ length: 9 }, (_, i) => `<path d="M${150 + (i - 4) * 20} ${10 + Math.abs(i - 4) * 12} L${-30 + i * 45} 120" stroke="var(--rind-deep)" stroke-width="4"/>`).join("")}
-    <rect x="110" y="190" width="80" height="120" rx="6" fill="var(--rind-deep)"/>
-    <rect x="118" y="198" width="64" height="112" rx="4" fill="var(--melon-deep)"/>
-    <circle cx="170" cy="256" r="6" fill="var(--gold)"/>
-    <rect x="28" y="160" width="62" height="56" fill="var(--sky-top)" stroke="var(--rind-deep)" stroke-width="7"/>
-    <rect x="212" y="160" width="62" height="56" fill="var(--sky-top)" stroke="var(--rind-deep)" stroke-width="7"/>
-    <path d="M110 150 A 40 40 0 0 0 190 150 Z" fill="var(--rind)"/><path d="M116 150 A 34 34 0 0 0 184 150 Z" fill="var(--melon)"/>
-    ${[124, 138, 150, 162, 176].map((x, i) => `<ellipse cx="${x}" cy="${160 + (i % 2) * 6}" rx="2.5" ry="4.5" fill="var(--seed)"/>`).join("")}
+  <defs>
+    <linearGradient id="t-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc8ff"/><stop offset=".7" stop-color="#c8ecff"/><stop offset="1" stop-color="#fff1d6"/></linearGradient>
+    <radialGradient id="t-sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c0"/><stop offset=".45" stop-color="#ffe07a" stop-opacity=".9"/><stop offset="1" stop-color="#ffe07a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="t-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bd66a"/><stop offset="1" stop-color="#4fae43"/></linearGradient>
+    <linearGradient id="t-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9e08a"/><stop offset="1" stop-color="#76c25f"/></linearGradient>
+    <linearGradient id="t-shed" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9cb7"/><stop offset=".4" stop-color="#ff5c8a"/><stop offset="1" stop-color="#e03c6b"/></linearGradient>
+    <linearGradient id="t-roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86d673"/><stop offset="1" stop-color="#2f8a40"/></linearGradient>
+    <linearGradient id="t-house" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff1dc"/><stop offset="1" stop-color="#ecd6b4"/></linearGradient>
+    <radialGradient id="t-canopy" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8fdc6e"/><stop offset=".6" stop-color="#4fae43"/><stop offset="1" stop-color="#2a7a37"/></radialGradient>
+    <filter id="t-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="t-drop" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="5" dy="9" stdDeviation="6" flood-color="#2c4a1c" flood-opacity=".3"/></filter>
+  </defs>
+  <rect width="1000" height="600" fill="url(#t-sky)"/>
+  <circle cx="850" cy="110" r="110" fill="url(#t-sun)"/>
+  <circle cx="850" cy="110" r="44" fill="#ffe58a" ${L}/>
+  ${[[180, 100, 1], [560, 70, 0.8], [700, 170, 0.6]]
+    .map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})" filter="url(#t-drop)"><path d="M-80 20 Q-90 -10 -50 -12 Q-40 -44 0 -36 Q30 -60 60 -30 Q96 -30 90 10 Q92 26 70 26 H-66 Q-84 26 -80 20 Z" fill="#fff" ${L}/><path d="M-66 18 H70" stroke="#d6eaff" stroke-width="8" stroke-linecap="round"/></g>`)
+    .join("")}
+  <path d="M0 330 Q 200 260 420 310 T 1000 290 V600 H0 Z" fill="url(#t-hill)"/>
+  <g filter="url(#t-drop)">
+    <path d="M40 372 V218 L170 134 L300 218 V372 Z" fill="url(#t-house)" ${L}/>
+    <path d="M24 226 L170 124 L316 226" fill="none" stroke="#9b4a5c" stroke-width="18" stroke-linejoin="round"/>
+    <path d="M24 226 L170 124 L316 226" fill="none" ${L}/>
+    <rect x="226" y="142" width="26" height="46" fill="#a8604e" ${L}/>
+    ${[[84, 250], [204, 250], [144, 180]].map(([x, y]) => `<rect x="${x}" y="${y}" width="52" height="48" fill="#bfe6ff" ${L}/><path d="M${x + 26} ${y} V${y + 48} M${x} ${y + 24} H${x + 52}" stroke="#3d2630" stroke-width="3"/><path d="M${x + 4} ${y + 4} L${x + 20} ${y + 4} L${x + 4} ${y + 20} Z" fill="#fff" opacity=".7"/>`).join("")}
   </g>
-  <g transform="translate(360 330)">
-    <rect x="18" y="40" width="10" height="90" fill="var(--wood-dark)"/>
-    <path d="M0 0 h46 v40 h-46 z" rx="20" fill="var(--rind-pale)" stroke="var(--rind-deep)" stroke-width="4"/>
-    <path d="M0 20 a23 20 0 0 1 46 0" fill="var(--rind-pale)" stroke="var(--rind-deep)" stroke-width="4"/>
-    <rect x="44" y="4" width="5" height="26" fill="var(--melon-deep)"/><rect x="44" y="4" width="18" height="12" fill="var(--melon-deep)"/>
+  <g filter="url(#t-drop)">
+    <rect x="884" y="250" width="26" height="130" fill="#8a5a32" ${L}/>
+    <circle cx="896" cy="230" r="86" fill="url(#t-canopy)" ${L}/>
+    <circle cx="850" cy="250" r="50" fill="url(#t-canopy)" ${L}/>
+    ${[[870, 200], [920, 250], [840, 240]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#ff5c8a" ${L}/>`).join("")}
   </g>
-  ${[[120, 520], [300, 560], [820, 530], [930, 470]].map(([x, y]) => `<g transform="translate(${x} ${y})"><circle r="9" fill="var(--melon)"/><circle r="4" fill="var(--gold)"/></g>`).join("")}`;
+  <g>
+    ${Array.from({ length: 26 }, (_, i) => `<path d="M${i * 40 + 3} 382 v-72 l14 -14 l14 14 v72 z" fill="#fff8f0" ${L}/><path d="M${i * 40 + 24} 300 v80" stroke="#e8d9c8" stroke-width="5"/>`).join("")}
+    <rect y="318" width="1000" height="11" fill="#fff8f0" ${L}/><rect y="352" width="1000" height="11" fill="#fff8f0" ${L}/>
+  </g>
+  <path d="M0 382 Q 300 360 500 378 T 1000 370 V600 H0 Z" fill="url(#t-grass)"/>
+  <path d="M0 470 Q 250 440 500 470 T 1000 462 V600 H0 Z" fill="#3f9a3a" opacity=".45"/>
+  <ellipse cx="610" cy="492" rx="200" ry="22" fill="#2c4a1c" opacity=".35" filter="url(#t-blur)"/>
+  <g transform="translate(460 170)" filter="url(#t-drop)">
+    <rect x="0" y="110" width="300" height="208" fill="url(#t-shed)" ${L}/>
+    ${Array.from({ length: 7 }, (_, i) => `<path d="M${22 + i * 42} 112 V316" stroke="#e03c6b" stroke-width="3" opacity=".6"/>`).join("")}
+    <path d="M-34 124 L150 8 L334 124 Z" fill="url(#t-roof)" ${L}/>
+    ${Array.from({ length: 9 }, (_, i) => `<path d="M${150 + (i - 4) * 18} ${12 + Math.abs(i - 4) * 11} L${-26 + i * 44} 122" stroke="#257a37" stroke-width="4" opacity=".7"/>`).join("")}
+    <path d="M-34 124 L150 8 L334 124" fill="none" ${L}/>
+    <rect x="108" y="190" width="84" height="128" rx="6" fill="#3fa34d" ${L}/>
+    <rect x="118" y="200" width="64" height="118" rx="4" fill="#e03c6b" ${L}/>
+    <rect x="126" y="210" width="48" height="44" rx="3" fill="#ff5c8a"/>
+    <circle cx="170" cy="262" r="6" fill="#f5b731" ${L}/>
+    ${[[24, 160], [214, 160]].map(([x, y]) => `<rect x="${x}" y="${y}" width="64" height="56" fill="#bfe6ff" stroke="#257a37" stroke-width="8"/><rect x="${x}" y="${y}" width="64" height="56" fill="none" ${L}/><path d="M${x + 6} ${y + 6} L${x + 26} ${y + 6} L${x + 6} ${y + 26} Z" fill="#fff" opacity=".8"/><rect x="${x - 6}" y="${y + 56}" width="76" height="10" rx="3" fill="#dff5d2" ${L}/>`).join("")}
+    <path d="M108 150 A 42 42 0 0 0 192 150 Z" fill="#3fa34d" ${L}/>
+    <path d="M116 150 A 34 34 0 0 0 184 150 Z" fill="#ff5c8a"/>
+    ${[126, 140, 152, 164, 176].map((x, i) => `<ellipse cx="${x}" cy="${160 + (i % 2) * 6}" rx="2.5" ry="4.5" fill="#2a2024"/>`).join("")}
+    <path d="M108 150 H192" ${L}/>
+  </g>
+  <g transform="translate(360 326)" filter="url(#t-drop)">
+    <rect x="19" y="40" width="10" height="94" fill="#8a5a32" ${L}/>
+    <path d="M0 44 V18 A 24 20 0 0 1 48 18 V44 Z" fill="#dff5d2" ${L}/>
+    <rect x="46" y="6" width="6" height="30" fill="#e03c6b" ${L}/><path d="M52 6 h18 v12 h-18" fill="#e03c6b" ${L}/>
+  </g>
+  ${[[430, 530], [520, 560], [610, 540], [700, 566]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="34" ry="12" fill="#d8c7a8" ${L}/>`).join("")}
+  ${[[110, 520, "#ff5c8a"], [260, 566, "#f5b731"], [820, 530, "#ff5c8a"], [930, 480, "#8a5cf5"], [180, 470, "#f5b731"]]
+    .map(([x, y, c]) => `<g transform="translate(${x} ${y})"><path d="M0 0 V22" stroke="#2f8a40" stroke-width="4"/>${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-8" rx="6" ry="9" fill="${c}" ${L} transform="rotate(${a})"/>`).join("")}<circle r="5" fill="#ffe58a" ${L}/></g>`)
+    .join("")}
+  <g transform="translate(250 430)" filter="url(#t-drop)">
+    <ellipse cx="0" cy="0" rx="46" ry="30" fill="#3fa34d" ${L}/>
+    <path d="M-40 -8 Q 0 -20 40 -8 M-44 6 Q 0 -6 44 6" fill="none" stroke="#257a37" stroke-width="5"/>
+    <path d="M-12 -24 q 6 -12 16 -10" fill="none" stroke="#2f8a40" stroke-width="4" stroke-linecap="round"/>
+  </g>`;
 
 export interface TitleActions {
   create(name: string, mode: Mode): void;
@@ -104,5 +145,6 @@ export function renderTitle(actions: TitleActions, error?: string, joinCode = ""
       h("p", { class: "muted small" }, "Up to 6 codebreakers per clubhouse."),
       msg,
     ),
+    versionTag(),
   );
 }

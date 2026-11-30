@@ -26,6 +26,17 @@ npm run build      # static site in dist/
 
 Pushing to `main` runs `.github/workflows/pages.yml`: typecheck, test, build, deploy to GitHub Pages.
 
+## Versioning
+
+The current version shows in the bottom-left corner. Clicking it opens the changelog, rendered from `CHANGELOG.md`. Versions are `MAJOR.MINOR.PATCH` plus a stage letter: `a` = alpha, `b` = beta, none = full release (e.g. `0.1.0a`).
+
+With every published update:
+
+1. Bump `APP_VERSION` in `src/client/version.ts`.
+2. Add a matching `## <version> — <YYYY-MM-DD>` entry at the top of `CHANGELOG.md`, written for players.
+
+`tests/version.test.ts` fails the build if the two disagree.
+
 ## Multiplayer
 
 Same approach as Potato Quiz, on the same Supabase project (channels are prefixed `cbc-`):
@@ -41,7 +52,7 @@ Trade-off: there's no server, so a determined player could read other roles' clu
 ## How it plays
 
 - **Title screen:** pick a name, then **Play solo**, **Host a clubhouse** (gets a 4-character code), or **Join friends** with a code. Click the code chip in-game to copy an invite link (`?join=ABCD`).
-- **Point-and-click clubhouse:** four walls (The Pink Door, The Desk, The Window, The Lounge). Turn with the edge arrows or ←/→, or jump with the **Map** (M). Hover or tap objects to inspect them.
+- **Point-and-click clubhouse:** four walls (The Pink Door, The Desk, The Window, The Lounge). Turn with the edge arrows or ←/→, or jump with the **Map** (M). Hover or tap objects to inspect them. Decorations marked `data-fun` in `src/client/scenes.ts` are easter eggs: they wiggle, bounce, flash or switch off when clicked.
 - **Dashboard:** Map · Mail · Case File · Backpack (cipher tools + notepad) · Radio (team chat + event log).
 - **Mail:** each letter in the basket by the door is a *case*. The group opens one together. A case's clues are hidden in objects around the clubhouse, and objects with new clues sparkle.
 - **Co-op info split:** each case defines 1–6 roles, dealt round-robin to players. Extra players share roles, fewer players hold several, and solo holds all. You only see your roles' clues, so you have to talk.
