@@ -1,13 +1,15 @@
 Hand-painted 2D art for a 1990s kids' educational point-and-click computer game, blended with a magical-girl anime look. Soft airbrushed gouache shading, warm saturated colors, clean dark-brown outlines, chunky rounded shapes, gentle storybook lighting, slightly exaggerated cartoon perspective. Magical touches used sparingly: tiny four-point star sparkles, soft pink glows, small hearts and ribbons. Color palette: watermelon pink #FF5C8A, rind green #3FA34D, pale green #E2F6D6, cream #FFF7EF, sunny gold #F5B731, tiny black seed accents. No text, no letters, no numbers, no logos, no watermark, no user interface.
 
-Use the attached images ONLY as references for art style, line weight, shading and colors. Do not draw any people.
+Use the attached images as references for art style, line weight, shading and colors. The first image is the SAME clubhouse room seen facing another wall: match its wallpaper, ceiling, floor, baseboards, fairy lights, night lighting and window frames exactly (ignore its furniture and layout). The second image shows the clubhouse from outside. Do not draw any people.
 
 Interior of a small, cozy backyard clubhouse used by a codebreakers club of 12-year-olds. Wooden plank floor, low wooden ceiling with rafters, wallpaper with pink and cream vertical stripes and a tiny watermelon-slice pattern, green baseboards, a string of pink and green fairy lights along the top of the wall. Evening, warm cozy lamplight. The camera faces one wall straight on in one-point perspective, with a little of the side walls, ceiling and floor visible at the edges. Wide landscape. No people. Every object should be clearly separated from the others with some wall showing between them, and large enough to click on. Keep important objects away from the outer 5% of the edges.
 
-This wall: the entrance wall.
-- Left of center: a pink wooden door with a green frame, two raised panels and a brass doorknob. A small blank wooden plaque above the door. A small blank paper note taped to the upper door panel.
-- Right part of the wall: a wall clock shaped like a half watermelon slice (flat edge up), its hands stopped.
-- A pink-and-green triangle bunting garland hanging across the upper right of the wall, with blank flags.
-- On the floor, front and slightly right of center, clearly separate from the door: an empty woven wicker mail basket with a handle.
+This wall: the entrance wall, matching the outside of the clubhouse (second image): the door and its two windows fill MOST of the front wall, with a round watermelon emblem above the door.
+- The pink wooden door with a green frame stands EXACTLY in the horizontal center of the back wall: two raised panels on top and two below, a brass doorknob, a small blank paper note taped to the upper panels.
+- Directly beside the door on each side, almost touching the door frame: a window with a green frame and cross-shaped muntins, each window roughly square, about two thirds as wide as the door, about half the door's height, its top a little below the top of the door, with a small green sill. Through both windows: the clubhouse's moonlit front yard at night (stepping-stone path, mailbox on a post, white picket fence, starry sky).
+- Together the door and the two windows span about THREE QUARTERS of the back wall's width; only narrow strips of plain striped wallpaper remain at the far left and far right of the back wall.
+- Centered just above the door: a wall clock shaped like a half watermelon slice (flat edge up), its hands stopped.
+- A pink-and-green triangle bunting garland with blank flags hanging across the top of the wall above the windows.
+- On the floor at the front right, in front of the right window: an empty woven wicker mail basket with a handle.
 - On the floor at the front left: a round braided rug in watermelon rings (green, pale green, pink).
 - On the left side wall: a blank poster.

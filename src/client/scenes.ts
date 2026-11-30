@@ -4,6 +4,11 @@
 // clickable hotspots traced over the painted objects, plus a few animated
 // overlays (stars, fireflies, the Morse lamp, mail in the basket).
 //
+// Layout (keep it consistent with the backyard on the title screen): the front
+// wall with the door faces south toward the path; The Window looks west at
+// Eve's house; The Desk is the back (north) wall; The Lounge window looks east
+// at the big tree. Turning right from the door goes south -> west -> north -> east.
+//
 // Coordinates use the art's own space: W x H below (the 16:9-ish Gemini output
 // scaled to 1400 wide). Spot ids are referenced by case content
 // (clue.spot / puzzle.lockSpot); tests/cases.test.ts checks every referenced
@@ -42,6 +47,16 @@ const rect = (x: number, y: number, w: number, h: number, r = 12) =>
 const star = (x: number, y: number, r: number) =>
   `M${x} ${y - r} L${x + r * 0.28} ${y - r * 0.28} L${x + r} ${y} L${x + r * 0.28} ${y + r * 0.28} L${x} ${y + r} L${x - r * 0.28} ${y + r * 0.28} L${x - r} ${y} L${x - r * 0.28} ${y - r * 0.28} Z`;
 
+/** Clip path + group for effects that should only appear inside a window's glass. */
+const inGlass = (id: string, panes: [number, number, number, number][], body: string) =>
+  `<defs><clipPath id="${id}">${panes.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join("")}</clipPath></defs><g clip-path="url(#${id})">${body}</g>`;
+
+const twinkles = (pts: number[][]) =>
+  pts.map(([x, y, r], i) => `<path class="star" style="animation-delay:-${i * 0.6}s" d="${star(x, y, r)}" fill="#fff"/>`).join("");
+
+const fireflies = (pts: number[][]) =>
+  pts.map(([x, y], i) => `<circle class="firefly" cx="${x}" cy="${y}" r="3" fill="#f6ff9c" style="animation-delay:-${i * 1.5}s;animation-duration:${5 + (i % 3)}s"/>`).join("");
+
 /** A small cartoon bird with flapping wings, drawn at the origin. */
 export const bird = (scale = 1) =>
   `<g transform="scale(${scale})"><path class="wing-l" d="M0 0 Q -10 -10 -22 -4" fill="none" stroke="#3d2630" stroke-width="4" stroke-linecap="round"/><path class="wing-r" d="M0 0 Q 10 -10 22 -4" fill="none" stroke="#3d2630" stroke-width="4" stroke-linecap="round"/></g>`;
@@ -51,22 +66,30 @@ const door: SceneDef = {
   title: "The Pink Door",
   wall: "south",
   spots: [
-    { id: "door", label: "The pink door", idle: "The door to Eve's backyard. The note on it is blank... for now.", shape: rect(352, 226, 300, 440, 8) },
-    { id: "mail-basket", label: "Mail basket", idle: "Eve's mom drops the club's mail in here.", shape: rect(694, 505, 212, 202, 30) },
-    { id: "clock", label: "Watermelon clock", idle: "Tick... tick... nope, it's stopped.", shape: "M792 246 H982 Q975 350 887 352 Q799 350 792 246 Z" },
+    { id: "door", label: "The pink door", idle: "The door to Eve's backyard. The note on it is blank... for now.", shape: rect(576, 226, 252, 442, 8) },
+    { id: "mail-basket", label: "Mail basket", idle: "Eve's mom drops the club's mail in here.", shape: rect(846, 536, 200, 166, 20) },
+    // Hangs above the door, where the watermelon emblem is on the outside.
+    { id: "clock", label: "Watermelon clock", idle: "Tick... tick... nope, it's stopped.", shape: "M630 140 H770 Q764 214 700 216 Q636 214 630 140 Z" },
+    {
+      id: "front-windows",
+      label: "Front windows",
+      idle: "On the left, the big tree; on the right, the mailbox, the path and Eve's house. Nobody's coming... yet.",
+      shape: `${rect(290, 232, 232, 282, 8)} ${rect(886, 232, 234, 282, 8)}`,
+    },
   ],
   overlays: {
+    night: inGlass("front-glass", [[318, 254, 184, 226], [914, 254, 184, 226]], twinkles([[340, 270, 3], [470, 300, 3.5], [930, 280, 3.5], [1000, 268, 3]]) + fireflies([[350, 450], [420, 462], [460, 440], [1050, 452]])),
     // Letters peeking out of the basket when there's mail (toggled by .has-mail).
     always: `
     <g class="mail-envelopes">
-      <g transform="rotate(-12 760 578)">
-        <rect x="722" y="546" width="78" height="54" rx="3" fill="#fffdf6" stroke="#3d2630" stroke-width="3"/>
-        <path d="M724 550 L761 574 L798 550" fill="none" stroke="#3d2630" stroke-width="3"/>
-        <circle cx="786" cy="590" r="6" fill="#e03c6b"/>
+      <g transform="rotate(-12 912 586)">
+        <rect x="872" y="556" width="80" height="54" rx="3" fill="#fffdf6" stroke="#3d2630" stroke-width="3"/>
+        <path d="M874 560 L912 584 L950 560" fill="none" stroke="#3d2630" stroke-width="3"/>
+        <circle cx="940" cy="598" r="6" fill="#e03c6b"/>
       </g>
-      <g transform="rotate(9 830 570)">
-        <rect x="790" y="540" width="82" height="56" rx="3" fill="#e9f7ff" stroke="#3d2630" stroke-width="3"/>
-        <rect x="850" y="546" width="16" height="18" fill="#ff5c8a" stroke="#3d2630" stroke-width="2"/>
+      <g transform="rotate(9 984 580)">
+        <rect x="944" y="552" width="82" height="56" rx="3" fill="#e9f7ff" stroke="#3d2630" stroke-width="3"/>
+        <rect x="1002" y="558" width="16" height="18" fill="#ff5c8a" stroke="#3d2630" stroke-width="2"/>
       </g>
     </g>`,
   },
@@ -75,41 +98,35 @@ const door: SceneDef = {
 const desk: SceneDef = {
   id: "desk",
   title: "The Desk",
-  wall: "west",
+  wall: "north",
   spots: [
     { id: "whiteboard", label: "Whiteboard", idle: "Last week's snack schedule. Jonah owes everyone gummy worms.", shape: rect(455, 172, 496, 286, 10) },
     { id: "notebook", label: "Club notebook", idle: "Doodles of watermelons wearing sunglasses.", shape: rect(468, 396, 182, 168, 10) },
   ],
 };
 
-// The window's glass, so night-sky effects stay inside the frame.
-const GLASS = { x: 436, y: 230, w: 346, h: 268 };
+// The window's glass, so sky effects stay inside the frame.
+const GLASS: [number, number, number, number] = [436, 230, 346, 268];
 
 const windowScene: SceneDef = {
   id: "window",
   title: "The Window",
-  wall: "north",
+  wall: "west",
   spots: [
     { id: "window", label: "Window to Eve's house", idle: "Eve's house. Her mom is watching a cooking show.", shape: rect(424, 192, 372, 336, 10) },
     { id: "walkie", label: "Walkie-talkie charger", idle: "Both walkies are charging. Channel 7, obviously.", shape: rect(922, 258, 240, 172, 14) },
   ],
   overlays: {
-    // The flashlight in Eve's upstairs window (Morse clues) shows day and night.
-    always: `<rect data-lamp="window" x="559" y="303" width="30" height="30" fill="#fff6a8"/>`,
-    day: `
-      <defs><clipPath id="glass-clip-day"><rect x="${GLASS.x}" y="${GLASS.y}" width="${GLASS.w}" height="${GLASS.h}"/></clipPath></defs>
-      <g clip-path="url(#glass-clip-day)"><g class="window-bird">${bird()}</g></g>`,
-    night: `
-      <defs><clipPath id="glass-clip"><rect x="${GLASS.x}" y="${GLASS.y}" width="${GLASS.w}" height="${GLASS.h}"/></clipPath></defs>
-      <g clip-path="url(#glass-clip)">
-        ${[[452, 246, 5], [470, 290, 3.5], [640, 244, 4], [690, 268, 3], [764, 300, 4.5], [536, 238, 3]]
-          .map(([x, y, r], i) => `<path class="star" style="animation-delay:-${i * 0.6}s" d="${star(x, y, r)}" fill="#fff"/>`)
-          .join("")}
-        <path class="shooting-star" d="M0 0 L-46 -14" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-        ${[[470, 452], [540, 468], [690, 448], [740, 470], [620, 476]]
-          .map(([x, y], i) => `<circle class="firefly" cx="${x}" cy="${y}" r="3" fill="#f6ff9c" style="animation-delay:-${i * 1.5}s;animation-duration:${5 + (i % 3)}s"/>`)
-          .join("")}
-      </g>`,
+    // The flashlight in Eve's dark upstairs window (Morse clues), day and night.
+    always: `<rect data-lamp="window" x="560" y="298" width="29" height="37" fill="#fff6a8"/>`,
+    day: inGlass("glass-day", [GLASS], `<g class="window-bird">${bird()}</g>`),
+    night: inGlass(
+      "glass-night",
+      [GLASS],
+      twinkles([[452, 246, 5], [470, 290, 3.5], [640, 244, 4], [690, 268, 3], [764, 300, 4.5], [536, 238, 3]]) +
+        `<path class="shooting-star" d="M0 0 L-46 -14" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` +
+        fireflies([[470, 452], [540, 468], [690, 448], [740, 470], [620, 476]]),
+    ),
   },
 };
 
@@ -118,7 +135,8 @@ const lounge: SceneDef = {
   title: "The Lounge",
   wall: "east",
   spots: [
-    { id: "roster", label: "Framed club roster", idle: "Every member's signature. One is just a drawing of a cat.", shape: rect(288, 172, 372, 292, 14) },
+    { id: "roster", label: "Framed club roster", idle: "Every member's signature. One is just a drawing of a cat.", shape: rect(232, 170, 364, 296, 14) },
+    { id: "side-window", label: "Side window", idle: "The big tree is right outside. Its branches tap the glass when it's windy.", shape: rect(610, 182, 192, 256, 8) },
     {
       id: "snacks",
       label: "Snack shelf",
@@ -128,9 +146,13 @@ const lounge: SceneDef = {
     },
     { id: "beanbag", label: "Watermelon beanbag", idle: "The comfiest seat in the clubhouse. There's a green lockbox tucked in front.", shape: "M480 760 L480 630 Q520 470 708 456 Q880 470 890 640 L890 735 Q700 790 480 760 Z" },
   ],
+  overlays: {
+    night: inGlass("side-glass", [[626, 198, 160, 210]], twinkles([[646, 214, 3], [770, 222, 3.5]]) + fireflies([[650, 380], [700, 392], [756, 372]])),
+  },
 };
 
-export const SCENES: SceneDef[] = [door, desk, windowScene, lounge];
+// In turning-right order from the door (south -> west -> north -> east).
+export const SCENES: SceneDef[] = [door, windowScene, desk, lounge];
 
 export const SPOTS: Record<string, SpotDef & { scene: string }> = Object.fromEntries(
   SCENES.flatMap((s) => s.spots.map((sp) => [sp.id, { ...sp, scene: s.id }])),

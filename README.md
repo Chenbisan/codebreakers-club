@@ -54,7 +54,7 @@ Trade-off: there's no server, so a determined player could read other roles' clu
 ## How it plays
 
 - **Title screen:** pick a name, then **Play solo**, **Host a clubhouse** (gets a 4-character code), or **Join friends** with a code. Click the code chip in-game to copy an invite link (`?join=ABCD`).
-- **Point-and-click clubhouse:** four walls (The Pink Door, The Desk, The Window, The Lounge). Turn with the edge arrows or ←/→, or jump with the **Map** (M). Hover or tap objects to inspect them. Clicking anywhere else in the room makes a burst of magic sparkles.
+- **Point-and-click clubhouse:** four walls (The Pink Door, The Window, The Desk, The Lounge). Turn with the edge arrows or ←/→, or jump with the **Map** (M). Hover or tap objects to inspect them. Clicking anywhere else in the room makes a burst of magic sparkles.
 - **Dashboard:** Map · Mail · Case File · Backpack (cipher tools + notepad) · Radio (team chat + event log).
 - **Mail:** each letter in the basket by the door is a *case*. The group opens one together. A case's clues are hidden in objects around the clubhouse, and objects with new clues sparkle.
 - **Co-op info split:** each case defines 1–6 roles, dealt round-robin to players. Extra players share roles, fewer players hold several, and solo holds all. You only see your roles' clues, so you have to talk.
@@ -73,7 +73,7 @@ Key rules:
 
 - Players only receive their own roles' clues, and only for unlocked puzzles.
 - **Generate ciphertext from plaintext** with `src/shared/ciphers.ts` instead of pasting it, and add a solvability test like those in `tests/cases.test.ts`.
-- **`spot`** places a clue on a clickable object. **`lockSpot`** is where the answer is typed. Valid spot ids are in `src/client/scenes.ts`: `door`, `mail-basket`, `clock`, `whiteboard`, `notebook`, `window`, `walkie`, `roster`, `snacks`, `beanbag`.
+- **`spot`** places a clue on a clickable object. **`lockSpot`** is where the answer is typed. Valid spot ids are in `src/client/scenes.ts`: `door`, `front-windows`, `mail-basket`, `clock`, `window`, `walkie`, `whiteboard`, `notebook`, `roster`, `side-window`, `snacks`, `beanbag`.
 - A `morse-lamp` clue on `window` also blinks Eve's upstairs window in the painting itself.
 - Tools (`caesar-wheel`, `vigenere-table`, `morse-card`) go in the Backpack of whoever holds that role.
 

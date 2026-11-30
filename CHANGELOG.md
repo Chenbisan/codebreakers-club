@@ -2,6 +2,14 @@
 
 Versions are MAJOR.MINOR.PATCH plus a stage letter: **a** = alpha, **b** = beta, no letter = full release.
 
+## 0.2.1a — 2026-11-30
+- **The clubhouse makes sense inside and out.** It's now a cozy square shed, and every window you see from the yard is there inside too:
+  - The pink door has a window on each side. From inside you can see the big tree out of one and the mailbox, the path and Eve's house out of the other.
+  - The Lounge has a little window looking out at the big tree.
+  - The big window looks across the lawn at Eve's house, now looking just like it does from the yard.
+- The watermelon clock hangs above the door, right where the watermelon sign is on the outside.
+- Turning right from the door now takes you to the Window, then the Desk, then the Lounge, matching where everything is in the yard. The map shows the same.
+
 ## 0.2.0a — 2026-11-30
 - **All-new painted art!** Eve's backyard and every wall of the clubhouse are now hand-painted scenes in the club's watermelon style: striped watermelon wallpaper, fairy lights, the wicker mail basket, the whiteboard, the window to Eve's house and the giant watermelon beanbag.
 - **Day and night:** the clubhouse follows your clock. Play in the daytime and the sun shines through the window; play at night and the fairy lights glow, the stars come out and fireflies drift over the yard. It fades between the two at dawn and dusk.

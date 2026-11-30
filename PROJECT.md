@@ -26,6 +26,14 @@ It's a hobby project, not a commercial one: no ads, no accounts, no monetization
 - When the club goes into **puzzle-solving mode, every member transforms** into a magical girl / magical boy "Codebreaker form". Eve's black hair turns watermelon pink, and her compact opens into a glowing cipher wheel.
 - Each **letter is a case**: a short story from the sender plus a set of puzzles hidden around the clubhouse.
 
+**The clubhouse layout** (keep all art consistent with this; see `src/client/scenes.ts`):
+- A compact **square** shed, one room inside, with a green corrugated tin roof whose ridge runs parallel to the front. Round watermelon emblem above the door outside; the half-watermelon clock hangs in the same spot inside.
+- **South (front), The Pink Door:** the door is centered, with a window right beside it on each side; together they fill most of the wall. From inside, the left window looks at the big tree, and the right window at the mailbox, the path and Eve's house.
+- **West, The Window:** the big curtained window looks across the lawn at Eve's house (cream siding, red-brown roof, brick chimney). One dark upstairs window is where the Morse flashlight blinks.
+- **North (back), The Desk:** no window.
+- **East, The Lounge:** one small centered window looking at the big tree.
+- In the backyard (title screen), the path leads to the front door, the mailbox stands to the west of the door, Eve's house is to the west, and the big tree to the east. Turning right from the door goes south → west → north → east.
+
 Details on each character: [docs/characters.md](docs/characters.md).
 
 ## Design pillars
