@@ -74,6 +74,18 @@ function apply(room: Room, player: Player, m: ClientMsg): ServerMsg | undefined 
     case "chat":
       room.chat(player, str(m.text, LIMITS.chat));
       return;
+    case "idle":
+      room.setIdle(player, m.idle === true);
+      return;
+    case "share":
+      room.share(player, Array.isArray(m.items) ? m.items.slice(0, LIMITS.shareItems).map((id) => str(id, 200)) : [], str(m.to, 64));
+      return;
+    case "hand-over":
+      room.handOver(player, str(m.from, 64), str(m.to, 64));
+      return;
+    case "send-home":
+      room.sendHome(player, str(m.playerId, 64));
+      return;
     default:
       throw new GameError("Unknown action.");
   }
@@ -127,7 +139,8 @@ export class HostSession implements Session {
     const me = room.players.get(saved.hostPlayerId);
     if (!me) throw new GameError("That clubhouse closed.");
     s.player = room.resume(me.token, s.localConn);
-    for (const [cid, g] of saved.guests) s.guests.set(cid, { ...g, lastSeen: 0, conn: s.guestConn(cid) });
+    // Guests get the usual timeout to resume before they count as napping.
+    for (const [cid, g] of saved.guests) s.guests.set(cid, { ...g, lastSeen: Date.now(), conn: s.guestConn(cid) });
     await s.goOnline();
     s.channel?.send({ k: "hello" } satisfies Wire);
     s.afterChange();
@@ -240,11 +253,22 @@ export class HostSession implements Session {
     const now = Date.now();
     for (const g of this.guests.values()) {
       const player = this.room.players.get(g.playerId);
-      if (player?.conn && now - g.lastSeen > GUEST_TIMEOUT_MS) this.room.disconnect(player, g.conn);
+      // Also covers a guest who never resumed after the host refreshed.
+      const unheard = player && (player.conn || !player.asleep) && now - g.lastSeen > GUEST_TIMEOUT_MS;
+      if (unheard) {
+        this.room.disconnect(player, g.conn);
+        this.afterChange();
+      }
     }
   }
 
   private afterChange() {
+    // A guest the host sent home: tell them, and forget their seat.
+    for (const [cid, g] of this.guests) {
+      if (this.room.players.has(g.playerId)) continue;
+      g.conn.send({ t: "error", message: "The host sent you home. You can join again with the clubhouse code.", fatal: true });
+      this.guests.delete(cid);
+    }
     this.room.broadcast();
     // Saved synchronously so a refresh right after an action never loses it.
     const save: HostSave = {

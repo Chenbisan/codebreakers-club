@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ServerMsg } from "../src/shared/protocol.ts";
 import { initiation } from "../src/game/content/examples/initiation.ts";
-import { GameError, Room, assignRoles, newRoomCode } from "../src/game/room.ts";
+import { GameError, Room, assignRoles, newRoomCode, type Player } from "../src/game/room.ts";
 
 const conn = () => {
   const inbox: ServerMsg[] = [];
@@ -90,9 +90,158 @@ describe("Room", () => {
     const c1 = conn();
     const p = room.join("Ana", c1);
     room.disconnect(p, c1);
-    expect(room.view(p).you.connected).toBe(false);
+    expect(room.view(p).you.asleep).toBe(true);
     expect(room.resume(p.token, conn()).id).toBe(p.id);
     expect(() => room.resume("bogus", conn())).toThrow(GameError);
+  });
+});
+
+describe("naps, handovers and sharing", () => {
+  /** Ana hosts, Ben and Cy join, and the two-role example case is open. */
+  const setup = () => {
+    const room = new Room("NAPS", "coop", [initiation]);
+    const conns = [conn(), conn(), conn()];
+    const [ana, ben, cy] = ["Ana", "Ben", "Cy"].map((name, i) => room.join(name, conns[i]));
+    return { room, conns, ana, ben, cy };
+  };
+  const held = (room: Room, p: Player) => room.view(p).activeCase!.held[p.id];
+  const clueIds = (room: Room, p: Player) => room.view(p).activeCase!.puzzles.flatMap((z) => z.clues.map((x) => x.id));
+  const lastLog = (room: Room, p: Player) => room.view(p).log.at(-1)!.text;
+  /** Every clue and tool of the case is held by somebody still in the room. */
+  const total = initiation.puzzles.flatMap((z) => Object.values(z.clues).flat()).length;
+  const allHeld = (room: Room) => {
+    const snap = room.snapshot().active!.holders!;
+    expect(snap).toHaveLength(total);
+    for (const [, ids] of snap) {
+      expect(ids.length).toBeGreaterThan(0);
+      for (const id of ids) expect(room.players.has(id)).toBe(true);
+    }
+  };
+
+  it("announces a nap and a wake-up once each, for lost connections and for idling", () => {
+    const { room, conns, ana, ben } = setup();
+    room.disconnect(ben, conns[1]);
+    expect(lastLog(room, ana)).toBe("Ben has taken a nap.");
+    expect(room.view(ana).players[1].asleep).toBe(true);
+    const n = room.view(ana).log.length;
+    room.setIdle(ben, true); // already napping: nothing new to say
+    expect(room.view(ana).log).toHaveLength(n);
+    room.resume(ben.token, conn());
+    expect(room.view(ana).players[1].asleep).toBe(true); // back online but still idle
+    room.setIdle(ben, false);
+    expect(lastLog(room, ana)).toBe("Ben has woken up from their nap.");
+    expect(room.view(ana).players[1].asleep).toBe(false);
+  });
+
+  it("never naps a solo player", () => {
+    const room = new Room("SOLO", "solo", []);
+    const p = room.join("Eve", conn());
+    room.setIdle(p, true);
+    expect(room.view(p).you.asleep).toBe(false);
+  });
+
+  it("deals clues only to players who are awake when the case opens", () => {
+    const { room, ana, ben, cy } = setup();
+    room.setIdle(cy, true);
+    room.openCase(ana, "initiation");
+    expect(held(room, cy)).toBe(0);
+    expect(held(room, ana) + held(room, ben)).toBe(total);
+    allHeld(room);
+  });
+
+  it("keeps a napping player's clues until the host hands them over, for good", () => {
+    const { room, conns, ana, ben, cy } = setup();
+    room.openCase(ana, "initiation");
+    const bens = held(room, ben);
+    const cys = clueIds(room, cy);
+    expect(() => room.handOver(ana, ben.id, cy.id)).toThrow("Ben is awake");
+
+    room.disconnect(ben, conns[1]);
+    expect(held(room, ben)).toBe(bens); // napping alone moves nothing
+    expect(() => room.handOver(cy, ben.id, cy.id)).toThrow("Only the host");
+    room.handOver(ana, ben.id, cy.id);
+    expect(lastLog(room, ana)).toBe("Ben has handed their clues to Cy.");
+    expect(held(room, ben)).toBe(0);
+    expect(held(room, cy)).toBeGreaterThan(cys.length - 1);
+    expect(() => room.handOver(ana, ben.id, cy.id)).toThrow("isn't holding any clues");
+
+    room.resume(ben.token, conn());
+    expect(held(room, ben)).toBe(0); // waking up doesn't bring them back
+    allHeld(room);
+  });
+
+  it("won't hand clues to another napping player", () => {
+    const { room, ana, ben, cy } = setup();
+    room.openCase(ana, "initiation");
+    room.setIdle(ben, true);
+    room.setIdle(cy, true);
+    expect(() => room.handOver(ana, ben.id, cy.id)).toThrow("napping too");
+  });
+
+  it("moves a shared clue into the teammate's inventory", () => {
+    const room = new Room("GIVE", "coop", [initiation]);
+    const ana = room.join("Ana", conn());
+    const ben = room.join("Ben", conn());
+    room.openCase(ana, "initiation");
+    const cipher = room.view(ana).activeCase!.puzzles[0].clues.find((x) => x.kind === "cipher")!;
+    expect(clueIds(room, ben)).not.toContain(cipher.id);
+
+    room.share(ana, [cipher.id], ben.id);
+    expect(clueIds(room, ana)).not.toContain(cipher.id);
+    expect(clueIds(room, ben)).toContain(cipher.id);
+    expect(lastLog(room, ana)).toBe('gave "Welcome note" to Ben.');
+    allHeld(room);
+
+    expect(() => room.share(ana, [cipher.id], ben.id)).toThrow("aren't holding");
+    expect(() => room.share(ben, [cipher.id], ben.id)).toThrow("Pick a teammate");
+    expect(() => room.share(ben, ["lockbox/Reader/0"], ana.id)).toThrow("aren't holding"); // still locked
+    room.setIdle(ana, true);
+    expect(() => room.share(ben, [cipher.id], ana.id)).toThrow("Ana is napping");
+  });
+
+  it("lets only the host send a napping player home, leaving their clues with the host", () => {
+    const { room, conns, ana, ben, cy } = setup();
+    for (const name of ["D", "E", "F"]) room.join(name, conn());
+    expect(() => room.join("late", conn())).toThrow("full");
+    room.openCase(ana, "initiation");
+
+    expect(() => room.sendHome(ana, ben.id)).toThrow("Ben is awake");
+    room.disconnect(ben, conns[1]);
+    expect(() => room.sendHome(cy, ben.id)).toThrow("Only the host");
+    expect(() => room.sendHome(ana, ana.id)).toThrow(GameError);
+    room.sendHome(ana, ben.id);
+    expect(room.players.has(ben.id)).toBe(false);
+    expect(lastLog(room, ana)).toMatch(/^Ben was sent home/);
+    allHeld(room);
+    expect(room.join("late", conn()).name).toBe("late");
+  });
+
+  it("stays solvable when the only holder of a role goes home", () => {
+    const room = new Room("HOME", "coop", [initiation]);
+    const ana = room.join("Ana", conn());
+    const ben = room.join("Ben", conn());
+    room.openCase(ana, "initiation");
+    room.leave(ben);
+    expect(lastLog(room, ana)).toBe("Ben went home and left their clues with Ana.");
+    expect(held(room, ana)).toBe(total);
+  });
+
+  it("keeps inventories and nap state across a host refresh", () => {
+    const { room, conns, ana, ben, cy } = setup();
+    room.openCase(ana, "initiation");
+    room.disconnect(ben, conns[1]);
+    room.handOver(ana, ben.id, cy.id);
+    const before = clueIds(room, cy);
+    const copy = Room.restore(JSON.parse(JSON.stringify(room.snapshot())), [initiation]);
+    const cy2 = copy.resume(cy.token, conn());
+    expect(clueIds(copy, cy2)).toEqual(before);
+    expect(copy.view(cy2).players.map((p) => p.asleep)).toEqual([false, true, false]);
+    expect(lastLog(copy, cy2)).toBe("Ben has handed their clues to Cy."); // no fresh nap announcements
+
+    // A snapshot from before inventories existed gets a fresh deal.
+    const old = JSON.parse(JSON.stringify(room.snapshot()));
+    delete old.active.holders;
+    allHeld(Room.restore(old, [initiation]));
   });
 });
 
@@ -112,7 +261,7 @@ describe("codes and snapshots", () => {
     const pa = copy.resume(a.token, conn());
     const v = copy.view(pa);
     expect(v.players.map((p) => p.name)).toEqual(["Ana", "Ben"]);
-    expect(v.players[1].connected).toBe(false);
+    expect(v.players[1].asleep).toBe(false); // not announced until the host stops hearing from them
     expect(v.activeCase!.puzzles.find((p) => p.id === "note")!.solved).toBe(true);
     expect(v.activeCase!.hintsUsed).toBe(1);
   });

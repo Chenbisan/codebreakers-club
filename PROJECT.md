@@ -39,7 +39,7 @@ Details on each character: [docs/characters.md](docs/characters.md).
 ## Design pillars
 
 1. **Point-and-click exploration, 90s style.** Four walls of the clubhouse, turned with big edge arrows; a chunky dashboard (Map, Mail, Case File, Backpack, Radio). Clues live on objects in the room, and clicking around rewards you (magic sparkles). Ambient life everywhere: birds by day; stars, fireflies and shooting stars by night.
-2. **Co-op means talking.** Each case splits its clues across 1–6 roles (asymmetric information), dealt to players round-robin. You only see your own role's clues, so the team has to communicate. Solo players hold every role.
+2. **Co-op means talking.** Each case splits its clues across 1–6 roles (asymmetric information), dealt to players round-robin when the case opens. You only see the clues you hold, so the team has to communicate; a clue can be given to a teammate, and the host can hand over the clues of a player who is napping. Solo players hold everything.
 3. **Puzzles teach real codebreaking.** Caesar shifts, Vigenère, Morse, book ciphers, acrostics and more, with in-game tools (cipher wheel, Vigenère table, Morse card) and progressive hints from Eve.
 4. **Theme: watermelon × magical girl.** Pink and green, cute and cozy, sparkles used sparingly.
 5. **Kid-friendly and low-friction.** No install, no account, invite by link, refresh-safe, works on phones.

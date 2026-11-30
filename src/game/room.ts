@@ -2,6 +2,8 @@ import { normalizeAnswer } from "../shared/ciphers.ts";
 import {
   LIMITS,
   type CaseView,
+  type Clue,
+  type HeldClue,
   type LogEntry,
   type MailItem,
   type Mode,
@@ -15,13 +17,15 @@ import type { CaseDef, PuzzleDef } from "./content/types.ts";
 export interface RoomSnapshot {
   code: string;
   mode: Mode;
-  players: { id: string; token: string; name: string }[];
+  players: { id: string; token: string; name: string; asleep?: boolean }[];
   log: LogEntry[];
   solvedCases: string[];
   active?: {
     caseId: string;
     solved: [string, string][];
     hints: [string, number][];
+    /** Clue id -> ids of the players holding it. Missing in older snapshots. */
+    holders?: [string, string[]][];
     startedAt: number;
     finishedAt?: number;
     wrongGuesses: number;
@@ -37,6 +41,10 @@ export interface Player {
   token: string;
   name: string;
   conn?: Connection;
+  /** Reported by the player's own browser: no input for a while. */
+  idle: boolean;
+  /** Napping (no connection, or idle), as last announced to the room. */
+  asleep: boolean;
   lastSubmitAt: number;
 }
 
@@ -44,6 +52,12 @@ interface ActiveCase {
   def: CaseDef;
   solved: Map<string, string>; // puzzleId -> solver name
   hints: Map<string, number>; // puzzleId -> hints revealed
+  /**
+   * Clue id -> players holding it. Dealt once when the case opens; after that
+   * a clue only moves when it is shared or handed over. Every clue always has
+   * at least one holder who is still in the room.
+   */
+  holders: Map<string, Set<string>>;
   startedAt: number;
   finishedAt?: number;
   wrongGuesses: number;
@@ -78,7 +92,15 @@ export class Room {
     const cleanName = name.trim().slice(0, LIMITS.name) || "Codebreaker";
     if (this.mode === "solo" && this.players.size > 0) throw new GameError("That clubhouse is a solo game.");
     if (this.players.size >= LIMITS.playersPerRoom) throw new GameError("That clubhouse is full.");
-    const player: Player = { id: crypto.randomUUID(), token: crypto.randomUUID(), name: cleanName, conn, lastSubmitAt: 0 };
+    const player: Player = {
+      id: crypto.randomUUID(),
+      token: crypto.randomUUID(),
+      name: cleanName,
+      conn,
+      idle: false,
+      asleep: false,
+      lastSubmitAt: 0,
+    };
     this.players.set(player.id, player);
     this.emptySince = undefined;
     this.addLog({ kind: "system", text: `${cleanName} came over.` });
@@ -89,29 +111,86 @@ export class Room {
     const player = [...this.players.values()].find((p) => p.token === token);
     if (!player) throw new GameError("Session expired. Join again.");
     player.conn = conn;
+    this.settleNap(player);
     this.emptySince = undefined;
     return player;
   }
 
   disconnect(player: Player, conn: Connection) {
-    if (player.conn !== conn) return; // superseded by a newer connection
+    if (player.conn && player.conn !== conn) return; // superseded by a newer connection
     player.conn = undefined;
+    this.settleNap(player);
     this.markEmpty();
     this.broadcast();
   }
 
   leave(player: Player) {
-    this.players.delete(player.id);
-    this.addLog({ kind: "system", text: `${player.name} went home.` });
+    this.remove(player);
     this.markEmpty();
     this.broadcast();
+  }
+
+  /** A player's browser reports that they stopped, or started again, touching the game. */
+  setIdle(player: Player, idle: boolean) {
+    if (this.mode === "solo") return;
+    player.idle = idle;
+    this.settleNap(player);
+  }
+
+  /** Give clues or tools you hold to an awake teammate. They leave your inventory. */
+  share(player: Player, itemIds: string[], toId: string) {
+    const c = this.active;
+    if (!c) throw new GameError("No case is open.");
+    const to = this.players.get(toId);
+    if (!to || to === player) throw new GameError("Pick a teammate to give it to.");
+    if (to.asleep) throw new GameError(`${to.name} is napping.`);
+    const ids = [...new Set(itemIds)].slice(0, LIMITS.shareItems);
+    const clues = ids.map((id) => {
+      const item = findItem(c, id);
+      if (!item || isLocked(c, item.puzzle) || !c.holders.get(id)?.has(player.id)) throw new GameError("You aren't holding that.");
+      return item.clue;
+    });
+    if (!clues.length) return;
+    for (const id of ids) {
+      const set = c.holders.get(id)!;
+      set.delete(player.id);
+      set.add(to.id);
+    }
+    this.addLog({ kind: "share", who: player.name, whoId: player.id, text: `gave ${describeItems(clues)} to ${to.name}.` });
+  }
+
+  /** Host only: move everything a napping player holds to an awake player. It doesn't move back when they wake up. */
+  handOver(by: Player, fromId: string, toId: string) {
+    const c = this.active;
+    if (!c) throw new GameError("No case is open.");
+    const from = this.napper(by, fromId);
+    const to = this.players.get(toId);
+    if (!to || to === from) throw new GameError("Pick who gets the clues.");
+    if (to.asleep) throw new GameError(`${to.name} is napping too.`);
+    let moved = 0;
+    for (const set of c.holders.values())
+      if (set.delete(from.id)) {
+        set.add(to.id);
+        moved++;
+      }
+    if (!moved) throw new GameError(`${from.name} isn't holding any clues.`);
+    this.addLog({ kind: "system", text: `${from.name} has handed their clues to ${to.name}.` });
+  }
+
+  /** Host only: send a napping player home, freeing their seat. */
+  sendHome(by: Player, playerId: string) {
+    this.remove(this.napper(by, playerId), "was sent home");
   }
 
   openCase(player: Player, caseId: string) {
     if (this.active && !this.active.finishedAt) throw new GameError("Finish or close the current case first.");
     const def = this.cases.find((c) => c.id === caseId);
     if (!def) throw new GameError("That letter isn't in the basket.");
-    this.active = { def, solved: new Map(), hints: new Map(), startedAt: Date.now(), wrongGuesses: 0 };
+    // Deal to whoever is awake, so a napping player never starts out holding clues.
+    const all = [...this.players.values()];
+    const awake = all.filter((p) => !p.asleep);
+    const holders = dealClues(def, (awake.length ? awake : all).map((p) => p.id));
+    this.active = { def, solved: new Map(), hints: new Map(), holders, startedAt: Date.now(), wrongGuesses: 0 };
     this.addLog({ kind: "mail", who: player.name, whoId: player.id, text: `opened the letter from ${def.from}: "${def.subject}".` });
   }
 
@@ -166,8 +245,8 @@ export class Room {
   }
 
   view(player: Player): RoomState {
-    const hostId = this.players.keys().next().value;
-    const pv = (p: Player): PlayerView => ({ id: p.id, name: p.name, connected: !!p.conn, host: p.id === hostId });
+    const hostId = this.hostId();
+    const pv = (p: Player): PlayerView => ({ id: p.id, name: p.name, asleep: p.asleep, host: p.id === hostId });
     return {
       code: this.code,
       mode: this.mode,
@@ -192,13 +271,14 @@ export class Room {
     return {
       code: this.code,
       mode: this.mode,
-      players: [...this.players.values()].map(({ id, token, name }) => ({ id, token, name })),
+      players: [...this.players.values()].map(({ id, token, name, asleep }) => ({ id, token, name, asleep })),
       log: this.log,
       solvedCases: [...this.solvedCases],
       active: a && {
         caseId: a.def.id,
         solved: [...a.solved],
         hints: [...a.hints],
+        holders: [...a.holders].map(([id, set]) => [id, [...set]]),
         startedAt: a.startedAt,
         finishedAt: a.finishedAt,
         wrongGuesses: a.wrongGuesses,
@@ -208,7 +288,9 @@ export class Room {
 
   static restore(s: RoomSnapshot, cases: readonly CaseDef[]): Room {
     const room = new Room(s.code, s.mode, cases);
-    for (const p of s.players) room.players.set(p.id, { ...p, lastSubmitAt: 0 });
+    // Nobody is connected yet. Players keep the nap state they had, so a host
+    // refresh doesn't announce a nap for everyone; they resume within seconds.
+    for (const p of s.players) room.players.set(p.id, { ...p, idle: false, asleep: p.asleep ?? false, lastSubmitAt: 0 });
     // Snapshots saved before log entries had a seq get numbered in order.
     room.log = s.log.map((e, i) => ({ ...e, seq: e.seq ?? i + 1 }));
     room.nextSeq = Math.max(0, ...room.log.map((e) => e.seq)) + 1;
@@ -219,6 +301,9 @@ export class Room {
         def,
         solved: new Map(s.active.solved),
         hints: new Map(s.active.hints),
+        holders: s.active.holders
+          ? new Map(s.active.holders.map(([id, ids]) => [id, new Set(ids)]))
+          : dealClues(def, [...room.players.keys()]),
         startedAt: s.active.startedAt,
         finishedAt: s.active.finishedAt,
         wrongGuesses: s.active.wrongGuesses,
@@ -228,22 +313,55 @@ export class Room {
   }
 
   private caseView(c: ActiveCase, player: Player): CaseView {
-    const roles = assignRoles([...this.players.keys()], c.def.roles);
-    const mine = new Set(roles[player.id] ?? []);
+    const held: Record<string, number> = Object.fromEntries([...this.players.keys()].map((id) => [id, 0]));
+    for (const set of c.holders.values()) for (const id of set) if (id in held) held[id]++;
     return {
       id: c.def.id,
       from: c.def.from,
       subject: c.def.subject,
       letter: c.def.letter,
       outro: c.def.outro,
-      yourRoles: [...mine],
-      roles,
-      puzzles: c.def.puzzles.map((p) => puzzleView(c, p, mine)),
+      held,
+      puzzles: c.def.puzzles.map((p) => puzzleView(c, p, player.id)),
       startedAt: c.startedAt,
       finishedAt: c.finishedAt,
       hintsUsed: [...c.hints.values()].reduce((a, b) => a + b, 0),
       wrongGuesses: c.wrongGuesses,
     };
+  }
+
+  private hostId(): string | undefined {
+    return this.players.keys().next().value;
+  }
+
+  /** The napping, non-host player a host action targets. */
+  private napper(by: Player, playerId: string): Player {
+    if (by.id !== this.hostId()) throw new GameError("Only the host can do that.");
+    const p = this.players.get(playerId);
+    if (!p || p === by) throw new GameError("That player isn't in the clubhouse.");
+    if (!p.asleep) throw new GameError(`${p.name} is awake.`);
+    return p;
+  }
+
+  /** Announces a nap or a wake-up when the player's state has changed. */
+  private settleNap(p: Player) {
+    const asleep = !p.conn || p.idle;
+    if (asleep === p.asleep) return;
+    p.asleep = asleep;
+    this.addLog({ kind: "system", text: asleep ? `${p.name} has taken a nap.` : `${p.name} has woken up from their nap.` });
+  }
+
+  /** Takes a player out of the room. Clues only they held go to the host, so none are lost. */
+  private remove(player: Player, how = "went home") {
+    this.players.delete(player.id);
+    const host = this.players.get(this.hostId() ?? "");
+    let left = 0;
+    for (const set of this.active?.holders.values() ?? []) {
+      if (!set.delete(player.id) || set.size || !host) continue;
+      set.add(host.id);
+      left++;
+    }
+    this.addLog({ kind: "system", text: `${player.name} ${how}${left ? ` and left their clues with ${host!.name}` : ""}.` });
   }
 
   private puzzle(id: string) {
@@ -285,7 +403,36 @@ function isLocked(c: ActiveCase, p: PuzzleDef) {
   return !p.requires.every((id) => c.solved.has(id));
 }
 
-function puzzleView(c: ActiveCase, p: PuzzleDef, roles: Set<string>): PuzzleView {
+const itemId = (puzzleId: string, role: string, index: number) => `${puzzleId}/${role}/${index}`;
+
+/** Every clue and tool of a case, dealt by role: each goes to all players holding its role. */
+function dealClues(def: CaseDef, playerIds: string[]): Map<string, Set<string>> {
+  const roles = assignRoles(playerIds, def.roles);
+  const holders = new Map<string, Set<string>>();
+  for (const p of def.puzzles)
+    for (const [role, clues] of Object.entries(p.clues))
+      clues.forEach((_, i) => holders.set(itemId(p.id, role, i), new Set(playerIds.filter((id) => roles[id].includes(role)))));
+  return holders;
+}
+
+function findItem(c: ActiveCase, id: string) {
+  for (const puzzle of c.def.puzzles)
+    for (const [role, clues] of Object.entries(puzzle.clues)) {
+      const i = clues.findIndex((_, n) => itemId(puzzle.id, role, n) === id);
+      if (i >= 0) return { puzzle, clue: clues[i] };
+    }
+  return undefined;
+}
+
+/** How a shared item reads in the radio log, e.g. `"Club roster"` or `2 clues`. */
+function describeItems(clues: Clue[]): string {
+  if (clues.length > 1) return clues.every((x) => x.kind === "tool") ? "some tools" : `${clues.length} clues`;
+  const [clue] = clues;
+  if (clue.kind === "tool") return "a tool";
+  return clue.title ? `"${clue.title}"` : "a clue";
+}
+
+function puzzleView(c: ActiveCase, p: PuzzleDef, playerId: string): PuzzleView {
   const locked = isLocked(c, p);
   const revealed = c.hints.get(p.id) ?? 0;
   return {
@@ -298,7 +445,14 @@ function puzzleView(c: ActiveCase, p: PuzzleDef, roles: Set<string>): PuzzleView
     lockSpot: p.lockSpot,
     solved: c.solved.has(p.id),
     solvedBy: c.solved.get(p.id),
-    clues: locked ? [] : Object.entries(p.clues).flatMap(([role, clues]) => (roles.has(role) ? clues : [])),
+    clues: locked
+      ? []
+      : Object.entries(p.clues).flatMap(([role, clues]) =>
+          clues.flatMap((clue, i): HeldClue[] => {
+            const id = itemId(p.id, role, i);
+            return c.holders.get(id)?.has(playerId) ? [{ ...clue, id }] : [];
+          }),
+        ),
     hintsRevealed: locked ? [] : p.hints.slice(0, revealed),
     hintsRemaining: p.hints.length - revealed,
   };

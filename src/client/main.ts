@@ -1,5 +1,6 @@
 import "./style.css";
 import type { ServerMsg } from "../shared/protocol.ts";
+import { watchIdle } from "./idle.ts";
 import { GuestSession, HostSession, savedSession, type NetStatus, type Session, type SessionEvents } from "./net/session.ts";
 import { Game } from "./ui/game.ts";
 import { h } from "./ui/dom.ts";
@@ -11,6 +12,7 @@ document.body.append(statusEl);
 
 let game: Game | undefined;
 let session: Session | undefined;
+let stopIdleWatch: (() => void) | undefined;
 
 const STATUS_TEXT: Record<NetStatus, string> = {
   ok: "",
@@ -35,6 +37,8 @@ function onMessage(msg: ServerMsg) {
       if (!game) {
         game = new Game((m) => session?.send(m), () => goHome());
         app.replaceChildren(game.el);
+        // Co-op only: tell the host when this player dozes off or comes back.
+        if (msg.state.mode === "coop") stopIdleWatch = watchIdle((idle) => session?.send({ t: "idle", idle }));
       }
       setInvite(msg.state.mode === "coop" ? msg.state.code : "");
       game.update(msg.state);
@@ -70,6 +74,8 @@ async function start(make: () => Promise<Session>) {
 function goHome(error?: string, notify = true) {
   if (notify) session?.leave();
   session = undefined;
+  stopIdleWatch?.();
+  stopIdleWatch = undefined;
   game?.destroy();
   game = undefined;
   statusEl.hidden = true;

@@ -2,6 +2,14 @@
 
 Versions are MAJOR.MINOR.PATCH plus a stage letter: **a** = alpha, **b** = beta, no letter = full release.
 
+## 0.2.3a — 2026-11-30
+- **Nap time:** a friend who loses their connection, or hasn't touched the game for 3 minutes, takes a nap. Zs float over their avatar and everyone is told when they doze off and when they wake up.
+- **Hand over a napper's clues:** the host can open *Who's here* and hand a napping friend's clues to someone who's awake, so the case can always be finished. The clues stay with their new owner even after the napper wakes up.
+- **Give clues and tools to a teammate:** every clue and every Backpack tool has a *Give to…* menu. Pick a friend and it moves from your inventory to theirs.
+- **Send home:** the host can send a napping friend home to free their seat. They can join again with the code.
+- Fixed: a friend who left in the middle of a case could take their clues with them and make the case impossible to finish. Clues nobody else holds now go to the host.
+- Who's here and the Case File now show how many clues each player holds instead of role names.
+
 ## 0.2.2a — 2026-11-30
 - **A bigger window in the Lounge:** the clubhouse's side window is back to its full size outside, and inside the Lounge it's a big window looking right at the trunk of the big tree. The roster hangs to its left and the snack shelves to its right.
 

@@ -1,4 +1,4 @@
-import type { CaseView, Clue, ClientMsg, LogEntry, PuzzleView, RoomState, ToolId } from "../../shared/protocol.ts";
+import type { CaseView, ClientMsg, HeldClue, LogEntry, PlayerView, PuzzleView, RoomState, ToolId } from "../../shared/protocol.ts";
 import { followDaylight } from "../daylight.ts";
 import { SCENE_ART } from "../sceneArt.ts";
 import { H, SCENES, SPOTS, VIEWBOX, W, type SceneDef } from "../scenes.ts";
@@ -27,9 +27,10 @@ const ICONS: Record<string, string> = {
   right: `<path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`,
   close: `<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`,
 };
+const heldLabel = (n = 0) => (n === 1 ? "1 clue" : `${n} clues`);
 const icon = (name: string) => svg(ICONS[name], { viewBox: "0 0 24 24", class: "icon", "aria-hidden": "true" });
 
-type SpotClue = Exclude<Clue, { kind: "tool" }>;
+type SpotClue = Exclude<HeldClue, { kind: "tool" }>;
 
 export class Game {
   readonly el: HTMLElement;
@@ -334,9 +335,9 @@ export class Game {
         h(
           "span",
           {
-            class: `avatar${p.connected ? "" : " away"}${p.id === s.you.id ? " me" : ""}`,
+            class: `avatar${p.asleep ? " asleep" : ""}${p.id === s.you.id ? " me" : ""}`,
             style: `--c:${PLAYER_COLORS[i % PLAYER_COLORS.length]}`,
-            title: p.name + (p.host ? " (host)" : "") + (p.connected ? "" : " (away)"),
+            title: p.name + (p.host ? " (host)" : "") + (p.asleep ? " (napping)" : ""),
           },
           p.name[0]?.toUpperCase() ?? "?",
         ),
@@ -366,7 +367,7 @@ export class Game {
   private renderDashBadges() {
     const s = this.state;
     const newMail = s.activeCase ? 0 : s.mail.filter((m) => m.status === "new").length;
-    const tools = this.tools().length;
+    const tools = this.tools().size;
     this.setBadge("mail", newMail);
     this.setBadge("radio", this.unreadChat);
     this.setBadge("backpack", tools, true);
@@ -389,7 +390,7 @@ export class Game {
           this.toast(`${e.who}: ${e.text}`, "chat");
         }
       } else if (e.kind === "solve") this.toast(`${mine ? "You" : e.who} ${e.text}`, "good");
-      else if (e.kind === "mail" || e.kind === "hint") {
+      else if (e.kind === "mail" || e.kind === "hint" || e.kind === "share") {
         if (!mine) this.toast(`${e.who} ${e.text}`);
       } else if (e.kind === "system") this.toast(e.text);
     }
@@ -468,17 +469,17 @@ export class Game {
     const c = s.activeCase;
     switch (p.kind) {
       case "spot":
-        return JSON.stringify([p.arg, c?.id, c?.puzzles.filter((x) => x.spots.includes(p.arg!)), p.arg === "mail-basket" && s.mail]);
+        return JSON.stringify([p.arg, c?.id, c?.puzzles.filter((x) => x.spots.includes(p.arg!)), p.arg === "mail-basket" && s.mail, s.players]);
       case "mail":
         return JSON.stringify([s.mail, c?.id, c?.finishedAt]);
       case "case":
         return JSON.stringify([c, s.players]);
       case "backpack":
-        return JSON.stringify(this.tools());
+        return JSON.stringify([[...this.tools()], s.players]);
       case "radio":
         return String(lastSeq(s.log));
       case "players":
-        return JSON.stringify([s.players, c?.roles]);
+        return JSON.stringify([s.players, c?.held]);
       case "map":
         return String(this.sceneIndex);
       case "finished":
@@ -531,6 +532,7 @@ export class Game {
     for (const clue of clues) {
       const { el, stop } = renderClue(clue);
       if (stop) this.panelCleanups.push(stop);
+      el.append(this.giveControl([clue.id]) ?? "");
       sec.append(el);
     }
     if (!clues.length && spot !== pz.lockSpot)
@@ -669,11 +671,11 @@ export class Game {
     return h(
       "div",
       { class: "roles" },
-      h("p", {}, "Your role: ", h("b", {}, c.yourRoles.join(" + ") || "none")),
+      h("p", {}, "The clues are split between you, so talk it out! You can also give a clue or tool to a teammate."),
       h(
         "ul",
         { class: "role-list" },
-        ...this.state.players.map((p) => h("li", {}, `${p.name}: `, h("span", { class: "tag" }, (c.roles[p.id] ?? []).join(" + ") || "none"))),
+        ...this.state.players.map((p) => h("li", {}, `${p.name}: `, h("span", { class: "tag" }, heldLabel(c.held[p.id])))),
       ),
     );
   }
@@ -709,19 +711,39 @@ export class Game {
     );
   }
 
-  private tools(): ToolId[] {
-    const c = this.state.activeCase;
-    if (!c) return [];
-    return [...new Set(c.puzzles.flatMap((p) => p.clues.flatMap((x) => (x.kind === "tool" ? [x.tool] : []))))];
+  /** The tools in this player's backpack, each with the ids of the held items that grant it. */
+  private tools(): Map<ToolId, string[]> {
+    const tools = new Map<ToolId, string[]>();
+    for (const p of this.state.activeCase?.puzzles ?? [])
+      for (const x of p.clues) if (x.kind === "tool") tools.set(x.tool, [...(tools.get(x.tool) ?? []), x.id]);
+    return tools;
+  }
+
+  /** A "Give to…" picker that hands the given items to an awake teammate; null when there is nobody to give to. */
+  private giveControl(items: string[]): HTMLElement | null {
+    const s = this.state;
+    const mates = s.players.filter((p) => p.id !== s.you.id && !p.asleep);
+    if (!mates.length) return null;
+    const pick = h(
+      "select",
+      { class: "give", "aria-label": "Give to a teammate" },
+      h("option", { value: "" }, "Give to…"),
+      ...mates.map((p) => h("option", { value: p.id }, p.name)),
+    );
+    pick.addEventListener("change", () => {
+      if (pick.value) this.send({ t: "share", items, to: pick.value });
+    });
+    return pick;
   }
 
   private backpackBody(): Node {
-    const tools = this.tools();
+    const held = this.tools();
+    const tools = [...held.keys()];
     const tabs = h("div", { class: "tabs", role: "tablist" });
     const view = h("div", { class: "tab-view" });
     const items: { id: string; name: string; make: () => Node }[] = [
       { id: "notepad", name: "Notepad", make: () => h("div", {}, h("p", { class: "muted small" }, "Saved on this device only."), notepad()) },
-      ...tools.map((t) => ({ id: t, name: TOOL_INFO[t].name, make: () => h("div", {}, h("p", { class: "muted small" }, TOOL_INFO[t].blurb), renderTool(t)) })),
+      ...tools.map((t) => ({ id: t, name: TOOL_INFO[t].name, make: () => h("div", {}, h("p", { class: "muted small" }, TOOL_INFO[t].blurb), this.giveControl(held.get(t)!), renderTool(t)) })),
     ];
     const select = (id: string) => {
       tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.id === id)));
@@ -776,9 +798,10 @@ export class Game {
           h(
             "li",
             {},
-            h("span", { class: `avatar${p.connected ? "" : " away"}`, style: `--c:${PLAYER_COLORS[i % PLAYER_COLORS.length]}` }, p.name[0]?.toUpperCase() ?? "?"),
-            h("span", {}, p.name, p.id === s.you.id ? " (you)" : "", p.host ? " · host" : "", p.connected ? "" : " · away"),
-            s.activeCase ? h("span", { class: "tag" }, (s.activeCase.roles[p.id] ?? []).join(" + ")) : null,
+            h("span", { class: `avatar${p.asleep ? " asleep" : ""}`, style: `--c:${PLAYER_COLORS[i % PLAYER_COLORS.length]}` }, p.name[0]?.toUpperCase() ?? "?"),
+            h("span", {}, p.name, p.id === s.you.id ? " (you)" : "", p.host ? " · host" : "", p.asleep ? " · napping" : ""),
+            s.activeCase ? h("span", { class: "tag" }, heldLabel(s.activeCase.held[p.id])) : null,
+            s.you.host && p.asleep && !p.host ? this.napperControls(p) : null,
           ),
         ),
       ),
@@ -786,6 +809,35 @@ export class Game {
         ? h("p", { class: "muted small" }, `Up to 6 codebreakers. Share code `, h("b", {}, s.code), ` to invite friends.`)
         : h("p", { class: "muted small" }, "Solo clubhouse."),
     );
+  }
+
+  /** Host-only actions on a napping player: hand their clues to someone awake, or send them home. */
+  private napperControls(p: PlayerView): HTMLElement {
+    const s = this.state;
+    const awake = s.players.filter((x) => x.id !== p.id && !x.asleep);
+    const handOver =
+      s.activeCase?.held[p.id] && awake.length
+        ? h(
+            "select",
+            { class: "give", "aria-label": `Hand ${p.name}'s clues to` },
+            h("option", { value: "" }, "Hand clues to…"),
+            ...awake.map((x) => h("option", { value: x.id }, x.id === s.you.id ? `${x.name} (you)` : x.name)),
+          )
+        : null;
+    handOver?.addEventListener("change", () => {
+      if (handOver.value) this.send({ t: "hand-over", from: p.id, to: handOver.value });
+    });
+    const sendHome = h(
+      "button",
+      {
+        class: "btn tiny ghost",
+        onclick: () => {
+          if (confirm(`Send ${p.name} home? Their seat opens up, and they can join again with the clubhouse code.`)) this.send({ t: "send-home", playerId: p.id });
+        },
+      },
+      "Send home",
+    );
+    return h("span", { class: "napper-controls" }, handOver, sendHome);
   }
 
   private mapBody(): Node {
