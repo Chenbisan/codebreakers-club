@@ -16,6 +16,9 @@ export type Clue =
   | { kind: "morse-lamp"; spot: string; title?: string; code: string } // dots/dashes, " " letter gap, "/" word gap
   | { kind: "tool"; tool: ToolId };
 
+/** A clue or tool a player is holding. `id` names it when sharing it with a teammate. */
+export type HeldClue = Clue & { id: string };
+
 export interface PuzzleView {
   id: string;
   title: string;
@@ -28,8 +31,8 @@ export interface PuzzleView {
   spots: string[];
   /** Hotspot where the answer is entered (the "lock"). */
   lockSpot: string;
-  /** Only the clues for the roles this player holds. */
-  clues: Clue[];
+  /** Only the clues and tools this player is holding. */
+  clues: HeldClue[];
   hintsRevealed: string[];
   hintsRemaining: number;
 }
@@ -48,10 +51,8 @@ export interface CaseView {
   subject: string;
   letter: string;
   outro: string;
-  /** Role names this player holds for the case (all of them in solo). */
-  yourRoles: string[];
-  /** playerId -> role names. */
-  roles: Record<string, string[]>;
+  /** playerId -> how many clues and tools that player is holding. */
+  held: Record<string, number>;
   puzzles: PuzzleView[];
   startedAt: number;
   finishedAt?: number;
@@ -62,7 +63,8 @@ export interface CaseView {
 export interface PlayerView {
   id: string;
   name: string;
-  connected: boolean;
+  /** Napping: lost their connection, or hasn't touched the game for a while. */
+  asleep: boolean;
   host: boolean;
 }
 
@@ -71,7 +73,7 @@ export interface LogEntry {
    *  new entries even after old ones are trimmed from the front of the log. */
   seq: number;
   at: number;
-  kind: "chat" | "system" | "solve" | "wrong" | "hint" | "mail";
+  kind: "chat" | "system" | "solve" | "wrong" | "hint" | "mail" | "share";
   /** Display name of the player who did it. */
   who?: string;
   /** Id of that player; names aren't unique, so "is this mine?" uses this. */
@@ -98,6 +100,10 @@ export type ClientMsg =
   | { t: "submit"; puzzleId: string; answer: string }
   | { t: "hint"; puzzleId: string }
   | { t: "chat"; text: string }
+  | { t: "idle"; idle: boolean } // no input for a while / back again
+  | { t: "share"; items: string[]; to: string } // give clues or tools to a teammate
+  | { t: "hand-over"; from: string; to: string } // host: move a napping player's clues
+  | { t: "send-home"; playerId: string } // host: free a napping player's seat
   | { t: "leave" };
 
 export type ServerMsg =
@@ -111,4 +117,5 @@ export const LIMITS = {
   chat: 300,
   answer: 64,
   playersPerRoom: 6,
+  shareItems: 12,
 } as const;

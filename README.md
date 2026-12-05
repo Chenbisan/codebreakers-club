@@ -19,7 +19,7 @@ npm run dev        # http://localhost:5173
 ```
 
 ```bash
-npm test           # vitest: ciphers, room engine, case validity/solvability
+npm test           # vitest: ciphers, room engine, multiplayer + signing, case validity/solvability
 ```
 
 ```bash
@@ -46,7 +46,7 @@ Same approach as Potato Quiz, on the same Supabase project (channels are prefixe
 - **The host's browser runs the game.** It holds the room state, checks answers, and sends each player only their own role's clues over a Supabase Realtime broadcast channel. Solo games never touch the network.
 - **Signed messages** (ECDSA P-256): guests sign every action with a per-browser key, bound to their seat on join, with an increasing counter, so moves can't be faked or replayed. The host signs replies, and guests trust the host key from its first answer.
 - **Refresh-safe:** the host's room is saved in the tab's sessionStorage, so host and guests can refresh and keep their seats. Closing the host's tab or pressing *Go home* ends the clubhouse for everyone.
-- **Presence:** the host sends a heartbeat every 4 s. Guests ping back, are shown as *away* after 15 s of silence, and return automatically.
+- **Presence:** the host sends a heartbeat every 4 s. Guests ping back, take a *nap* (Zs over their avatar, announced to everyone) after 15 s of silence or 3 minutes without input, and wake up automatically. The host can hand a napping player's clues to someone awake, or send them home to free the seat.
 - **Testing without Supabase:** add `?local` to the URL to use a BroadcastChannel between tabs in the same browser.
 
 Trade-off: there's no server, so a determined player could read other roles' clues (or answers) from devtools. That's fine for friends playing together. Put answers behind a server or a Supabase Edge Function if it ever needs to be cheat-proof.
@@ -57,7 +57,7 @@ Trade-off: there's no server, so a determined player could read other roles' clu
 - **Point-and-click clubhouse:** four walls (The Pink Door, The Window, The Desk, The Lounge). Turn with the edge arrows or ←/→, or jump with the **Map** (M). Hover or tap objects to inspect them. Clicking anywhere else in the room makes a burst of magic sparkles.
 - **Dashboard:** Map · Mail · Case File · Backpack (cipher tools + notepad) · Radio (team chat + event log).
 - **Mail:** each letter in the basket by the door is a *case*. The group opens one together. A case's clues are hidden in objects around the clubhouse, and objects with new clues sparkle.
-- **Co-op info split:** each case defines 1–6 roles, dealt round-robin to players. Extra players share roles, fewer players hold several, and solo holds all. You only see your roles' clues, so you have to talk.
+- **Co-op info split:** each case defines 1–6 roles. When a case opens, its clues and tools are dealt by role, round-robin, to the players who are awake: extra players share roles, fewer players hold several, and solo holds all. You only see the clues you hold, so you have to talk. After the deal a clue only moves when its holder gives it to a teammate (*Give to…*), the host hands over a napping player's clues, or a player goes home (clues nobody else holds go to the host).
 
 **Right now the basket is empty on purpose.** The clubhouse is fully navigable with no puzzles, so the navigation can be tested first.
 
@@ -71,7 +71,7 @@ Trade-off: there's no server, so a determined player could read other roles' clu
 
 Key rules:
 
-- Players only receive their own roles' clues, and only for unlocked puzzles.
+- Players only see the clues they hold (dealt by role when the case opens), and only for unlocked puzzles.
 - **Generate ciphertext from plaintext** with `src/shared/ciphers.ts` instead of pasting it, and add a solvability test like those in `tests/cases.test.ts`.
 - **`spot`** places a clue on a clickable object. **`lockSpot`** is where the answer is typed. Valid spot ids are in `src/client/scenes.ts`: `door`, `front-windows`, `mail-basket`, `clock`, `window`, `walkie`, `whiteboard`, `notebook`, `roster`, `side-window`, `snacks`, `beanbag`.
 - A `morse-lamp` clue on `window` also blinks Eve's upstairs window in the painting itself.

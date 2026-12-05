@@ -19,9 +19,10 @@ export interface PuzzleDef {
 
 /**
  * A case arrives as a letter in the mail basket. Clues are split across
- * `roles` so teammates have to talk. Roles are dealt to players round-robin:
- * with more players than roles, some players share a role; with fewer, some
- * players hold several. A solo player holds every role.
+ * `roles` so teammates have to talk. Roles are dealt round-robin to the awake
+ * players when the case opens: with more players than roles, some players
+ * share a role; with fewer, some players hold several. A solo player holds
+ * every role. After the deal, clues move only when shared or handed over.
  */
 export interface CaseDef {
   id: string;
